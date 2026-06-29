@@ -53,6 +53,7 @@ const stopFileContent = process.platform === "win32"
   ? `taskkill /PID ${process.pid} /F\n`
   : `kill ${process.pid}\n`;
 
+fs.mkdirSync(getProjectFolderPath("backend-data"), { recursive: true });
 fs.writeFileSync(stopFilePath, stopFileContent, "utf-8");
 
 if (!host || !port) {
