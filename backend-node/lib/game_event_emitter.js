@@ -1,4 +1,3 @@
-import context from '../multiplayer/packets/context.js';
 
 const places = {
     section: /^[a-z]{3}$/,
@@ -39,16 +38,16 @@ const listeners = {
  * @throws {Error} If the callback throws an error.
  */
 export function dispatch(kind, target, data) {
-    const regionRecord = listeners[kind];
-    if (!regionRecord) {
+    const region_record = listeners[kind];
+    if (!region_record) {
         return false;
     }
     const targets = (target instanceof Array ? target : [target]).filter(
-        (a) => regionRecord[a],
+        (a) => region_record[a],
     );
     for (const target of targets) {
     /** @type {CallbackContextType[]} */
-        const contexts = regionRecord[target] || [];
+        const contexts = region_record[target] || [];
 
         for (const context of contexts) {
             try {
@@ -105,8 +104,8 @@ function operate(kind, place, callback, remove = false) {
     ) {
         return place.map((a) => operate(kind, a, callback, remove)).flat();
     }
-    const regionRecord = listeners[kind];
-    if (!regionRecord) {
+    const region_record = listeners[kind];
+    if (!region_record) {
         throw new Error(`Invalid type: ${JSON.stringify(kind)}`);
     }
     if (
@@ -125,9 +124,9 @@ function operate(kind, place, callback, remove = false) {
                 .join(',');
         }
     }
-    const targetStr = String(place);
+    const target_str = String(place);
     const kinds = Object.entries(places).flatMap(([key, regex]) =>
-        regex.test(targetStr.replace(/-/g, '')) ? [key] : [],
+        regex.test(target_str.replace(/-/g, '')) ? [key] : [],
     );
     if (kinds.length === 0) {
         throw new Error(
@@ -137,7 +136,7 @@ function operate(kind, place, callback, remove = false) {
     /** @type {any} */
     const contexts = [];
     for (const type of kinds) {
-        const list = regionRecord[targetStr] || (regionRecord[targetStr] = []);
+        const list = region_record[target_str] || (region_record[target_str] = []);
         const i = list.findIndex(
             (e) => e.target === place && e.callback === callback,
         );
@@ -156,7 +155,7 @@ function operate(kind, place, callback, remove = false) {
                         throw new Error('Callback already disabled');
                     }
                     delete record[target];
-                }.bind(null, regionRecord, targetStr),
+                }.bind(null, region_record, target_str),
             };
             contexts.push(context);
             list.push(context);
@@ -165,7 +164,7 @@ function operate(kind, place, callback, remove = false) {
     return contexts;
 }
 
-export const GameEventEmitter = {
+export const game_event_emitter = {
     listeners,
 
     /**

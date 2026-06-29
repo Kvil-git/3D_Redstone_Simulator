@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-export function loadEnvSync(folderList = [], envRecord = {}, whiteList = []) {
+export function Load_Env_Sync(folderList = [], envRecord = {}, whiteList = []) {
     if (folderList.length === 0) {
         folderList.push(process.cwd());
     }

@@ -1,33 +1,32 @@
 import fs from 'fs';
-import { getStorageObjectFilePath } from './primitives/StorageObjectStore.js';
-import { getBlockNamingId, registerBlockNamingData } from './blocks/BlockSharedStorage.js';
+import { Get_Storage_Object_File_Path } from './primitives/storage_object_store.js';
+import { Get_Block_Naming_Id, Register_Block_Naming_Data } from './blocks/block_shared_storage.js';
 import {
-    appendServerChunkChanges,
-    clearServerChunkChanges,
-    loadServerChunkChanges,
-    loadServerChunkState,
-    writeServerChunkState,
-} from './ServerChunkStore.js';
-import { connectedPlayerEntities } from './ServerRegion.js';
-import { createServerStore } from './ServerStore.js';
-import { convertBlockListToBlockRecord } from './convertBlockListToBlockRecord.js';
+    Append_Server_Chunk_Changes,
+    Clear_Server_Chunk_Changes,
+    Load_Server_Chunk_Changes,
+    Load_Server_Chunk_State,
+    Write_Server_Chunk_State,
+} from './server_chunk_store.js';
+import { connected_player_entities } from './server_region.js';
+import { Create_Server_Store } from './server_store.js';
 
 const unsaved_event_limit = 128;
 const unsaved_time_limit = 500;
 
-const sampleState = {
+const sample_state = {
     id: '',
     blocks: {},
     fileSize: 0,
 };
 
-export const serverChunkRecord = {};
+export const server_chunk_record = {};
 
 /**
  * @param {any} event
  * @returns {event is {type: string, x: number, y: number, z: number, b?: string | number, id?: string | number}} Returns `true` if the input matches the expected type, otherwise `false`.
  */
-function isSetBlockEvent(event) {
+function Is_Set_Block_Event(event) {
     if (event && typeof event === 'object' && event.type === 'set' && typeof event.x === 'number' && typeof event.y === 'number' && typeof event.z === 'number') {
         if (typeof event.b !== 'number' && typeof event.id === 'number') {
             event.b = event.id;
@@ -43,7 +42,7 @@ function isSetBlockEvent(event) {
  * @param {any} event
  * @returns {event is {type: string, x: number, y: number, z: number, block?: undefined, id?: string | number, time?: number}} Returns `true` if the input matches the expected type, otherwise `false`.
  */
-function isRemoveBlockEvent(event) {
+function Is_Remove_Block_Event(event) {
     if (
         event &&
     typeof event === 'object' &&
@@ -57,9 +56,9 @@ function isRemoveBlockEvent(event) {
     return false;
 }
 
-const checkEvent = {
-    isSetBlock: isSetBlockEvent,
-    isRemoveBlock: isRemoveBlockEvent,
+const check_event = {
+    isSetBlock: Is_Set_Block_Event,
+    isRemoveBlock: Is_Remove_Block_Event,
 };
 
 /**
@@ -67,7 +66,7 @@ const checkEvent = {
  * @param {any} event
  * @returns {Boolean} Whether the event changed the object
  */
-function applyServerChunkEvent(obj, event) {
+function Apply_Server_Chunk_Event(obj, event) {
     if (typeof obj.cx !== 'number' || typeof obj.cy !== 'number' || typeof obj.cz !== 'number') {
         if (obj.id) {
             const c = (obj.id.match(/-?\d+/g) || []).map(i => parseInt(i));
@@ -87,7 +86,7 @@ function applyServerChunkEvent(obj, event) {
         throw new Error(`Event coordinates are out of bounds for this chunk. Event at (${event.x},${event.y},${event.z}) but chunk is at (${obj.cx},${obj.cy},${obj.cz})`);
     }
 
-    if (checkEvent.isSetBlock(event)) {
+    if (check_event.isSetBlock(event)) {
         if (event.id) {
             if (!obj.blocks) {
                 obj.blocks = {};
@@ -127,7 +126,7 @@ function applyServerChunkEvent(obj, event) {
         }
         return true;
     }
-    if (checkEvent.isRemoveBlock(event)) {
+    if (check_event.isRemoveBlock(event)) {
         console.log('Remove block event detected:', JSON.stringify(event).substring(0, 16), 'length:', JSON.stringify(event).length);
 
         if (!obj.blocks) {
@@ -155,34 +154,34 @@ function applyServerChunkEvent(obj, event) {
     throw new Error(`Unhandled chunk event: ${JSON.stringify(event)}`);
 }
 
-const chunkStore = createServerStore({
+const chunk_store = Create_Server_Store({
     typeName: 'chunk',
     unsaved_event_limit,
     unsaved_time_limit,
-    sampleState,
-    loadState: async (id, sample) => await loadServerChunkState(id, sample),
-    loadChanges: async (id) => await loadServerChunkChanges(id),
-    writeState: async (id, state) => await writeServerChunkState(id, state),
-    appendChanges: async (id, changes) => await appendServerChunkChanges(id, changes),
-    clearChanges: async (id) => await clearServerChunkChanges(id),
-    applyEvent: applyServerChunkEvent,
-    unserializeState: (state, instance) => {
+    sample_state,
+    loadState: async (id, sample) => await Load_Server_Chunk_State(id, sample),
+    loadChanges: async (id) => await Load_Server_Chunk_Changes(id),
+    writeState: async (id, state) => await Write_Server_Chunk_State(id, state),
+    appendChanges: async (id, changes) => await Append_Server_Chunk_Changes(id, changes),
+    clearChanges: async (id) => await Clear_Server_Chunk_Changes(id),
+    applyEvent: Apply_Server_Chunk_Event,
+    unserializeState: (state, _instance) => {
     //if (state.blockList && state.blockList instanceof Array) {
-    //  state.blocks = convertBlockListToBlockRecord(state.blockList);
+    //  state.blocks = Convert_Block_List_To_Block_Record(state.blockList);
     //}
         return state;
     },
-    serializeState: (stateClone, instance) => {
+    serializeState: (state_clone, _instance) => {
     // remove coordinates before write
-        stateClone.blockList = Object.entries(stateClone.blocks).map(([x, a]) => Object.entries(a).map(([y, b]) => Object.entries(b).map(([z, id]) => `x${x}y${y}z${z}i${id}`)).flat()).flat();
-        //delete stateClone.blocks;
-        delete stateClone.cx;
-        delete stateClone.cy;
-        delete stateClone.cz;
+        state_clone.blockList = Object.entries(state_clone.blocks).map(([x, a]) => Object.entries(a).map(([y, b]) => Object.entries(b).map(([z, id]) => `x${x}y${y}z${z}i${id}`)).flat()).flat();
+        //delete state_clone.blocks;
+        delete state_clone.cx;
+        delete state_clone.cy;
+        delete state_clone.cz;
     },
 });
 
-export class ServerChunk {
+export class Server_Chunk {
     constructor(cx = 0, cy = 0, cz = 0) {
         this.id = `c${cy | 0}/${cx | 0}x${cz | 0}`;
         this.cx = cx | 0;
@@ -195,10 +194,10 @@ export class ServerChunk {
         this.state = undefined;
         this.unsaved = [];
         this.flush = this.flush.bind(this);
-        if (serverChunkRecord[this.id]) {
-            console.log('Warning: ServerChunk already exists for id', this.id);
+        if (server_chunk_record[this.id]) {
+            console.log('Warning: Server_Chunk already exists for id', this.id);
         }
-        serverChunkRecord[this.id] = this;
+        server_chunk_record[this.id] = this;
     }
 
     /**
@@ -209,10 +208,10 @@ export class ServerChunk {
    */
     static get(cx, cy, cz) {
         const id = `c${Math.floor(cx)}/${Math.floor(cy)}x${Math.floor(cz)}`;
-        if (!serverChunkRecord[id]) {
-            serverChunkRecord[id] = new ServerChunk(cx, cy, cz);
+        if (!server_chunk_record[id]) {
+            server_chunk_record[id] = new Server_Chunk(cx, cy, cz);
         }
-        return serverChunkRecord[id];
+        return server_chunk_record[id];
     }
 
     existsSync() {
@@ -222,7 +221,7 @@ export class ServerChunk {
         if (this.state && this.state.fileSize > 0) {
             return true;
         }
-        return fs.existsSync(getStorageObjectFilePath('chunks', this.id, false));
+        return fs.existsSync(Get_Storage_Object_File_Path('chunks', this.id, false));
     }
 
     async exists() {
@@ -230,7 +229,7 @@ export class ServerChunk {
             return true;
         }
         try {
-            this.state = await loadServerChunkState(this.id, { fileSize: 0 });
+            this.state = await Load_Server_Chunk_State(this.id, { fileSize: 0 });
             if (this.state && this.state.fileSize > 0) {
                 return true;
             }
@@ -249,22 +248,22 @@ export class ServerChunk {
         }
         const b = event.b;
         if (event.type === 'set' && typeof b === 'string' && b && !b.includes(':')) {
-            const id = await getBlockNamingId(b);
+            const id = await Get_Block_Naming_Id(b);
             if (id) {
                 event.b = id;
             } else {
-                const result = await registerBlockNamingData({ key: b });
+                const result = await Register_Block_Naming_Data({ key: b });
                 if (!result?.id) {
                     throw new Error(`Failed to create new block type with key "${b}"`);
                 }
                 event.b = result.id;
             }
         }
-        if (!applyServerChunkEvent(this.state, event)) {
+        if (!Apply_Server_Chunk_Event(this.state, event)) {
             console.log('Event did not change chunk state:', event.pose);
             return event;
         }
-        const others = Object.values(connectedPlayerEntities).filter((ctx) => ctx?.entity?.id !== b);
+        const others = Object.values(connected_player_entities).filter((ctx) => ctx?.entity?.id !== b);
         if (others.length) {
             // console.log('Broadcasting',event.player,'event to', others.length, 'connected players:', event);
             for (const ctx of others) {
@@ -275,7 +274,7 @@ export class ServerChunk {
                 }
             }
         }
-        return await chunkStore.add(this, event, immediate);;
+        return await chunk_store.add(this, event, immediate);;
     }
 
     async set(x, y, z, id) {
@@ -287,7 +286,7 @@ export class ServerChunk {
     }
 
     static async flushAll() {
-        for (const chunk of Object.values(serverChunkRecord)) {
+        for (const chunk of Object.values(server_chunk_record)) {
             if (!chunk.loaded && !chunk.unsaved.length && !chunk.eventCount) {
                 continue;
             }
@@ -296,12 +295,12 @@ export class ServerChunk {
     }
 
     async flush() {
-        return await chunkStore.flush(this);
+        return await chunk_store.flush(this);
     }
 
     async load(forceRefresh = false) {
         console.log('Loading chunk', this.id);
-        const loaded = await chunkStore.load(this, forceRefresh);
+        const loaded = await chunk_store.load(this, forceRefresh);
         if (!this.state.blocks || Object.keys(this.state.blocks).length === 0) {
             console.log('Generating terrain for chunk', this.id);
             this.state.blocks = {};
@@ -348,24 +347,24 @@ export class ServerChunk {
         const cx = Math.floor(x / 16);
         const cy = Math.floor(y / 16);
         const cz = Math.floor(z / 16);
-        return ServerChunk.from(cx, cy, cz);
+        return Server_Chunk.from(cx, cy, cz);
     }
 
     /**
    * Creates an instance of a server chunk from the given coordinates, string, or object.
    *
-   * @param {string | number | ServerChunk | number[]} cx
+   * @param {string | number | Server_Chunk | number[]} cx
    * @param {number} [cy]
    * @param {number} [cz]
-   * @returns {ServerChunk}
+   * @returns {Server_Chunk}
    */
     static from(cx, cy, cz) {
-        if (cx instanceof ServerChunk && !cy && !cz) {
+        if (cx instanceof Server_Chunk && !cy && !cz) {
             return cx;
         }
         if (typeof cx === 'string' && cy === undefined && cz === undefined) {
-            if (serverChunkRecord[cx]) {
-                return serverChunkRecord[cx];
+            if (server_chunk_record[cx]) {
+                return server_chunk_record[cx];
             }
             if ((cx.startsWith('b') || cx.startsWith('c')) && cx.includes('/') && cx.includes('x')) {
                 cx = cx.substring(1).replace('/', ',').replace('x', ',');
@@ -409,6 +408,6 @@ export class ServerChunk {
         if (typeof cx !== 'number' || isNaN(cx) || isNaN(cy) || isNaN(cz)) {
             throw new Error('Invalid arguments');
         }
-        return ServerChunk.get(cx, cy, cz);
+        return Server_Chunk.get(cx, cy, cz);
     }
 }

@@ -29,8 +29,8 @@ function cleanPlayersDir() {
     }
 }
 
-jest.unstable_mockModule('../../utils/getProjectFolderPath.js', () => ({
-    getProjectFolderPath: jest.fn((...parts) => {
+jest.unstable_mockModule('../../utils/get_project_folder_path.js', () => ({
+    Get_Project_Folder_Path: jest.fn((...parts) => {
         if (parts.length > 0) {return path.join(tempDir, ...parts);}
         return tempDir;
     }),
@@ -39,7 +39,7 @@ jest.unstable_mockModule('../../utils/getProjectFolderPath.js', () => ({
 let mod;
 
 beforeAll(async () => {
-    mod = await import('../../lib/PlayerStorage.js');
+    mod = await import('../../lib/player_storage.js');
 });
 
 beforeEach(() => {
@@ -48,100 +48,100 @@ beforeEach(() => {
     fs.mkdirSync(path.join(backendData, 'players', '2'), { recursive: true });
 });
 
-describe('getNewPlayerSpawnPose', () => {
+describe('Get_New_Player_Spawn_Pose', () => {
     it('should return an array of 6 numbers', () => {
-        const pose = mod.getNewPlayerSpawnPose({ name: 'test' });
+        const pose = mod.Get_New_Player_Spawn_Pose({ name: 'test' });
         expect(pose).toHaveLength(6);
         expect(pose[1]).toBe(2);
         expect(pose.every(v => typeof v === 'number')).toBe(true);
     });
 });
 
-describe('getPlayerContextPose', () => {
+describe('Get_Player_Context_Pose', () => {
     it('should find pose from payload first', () => {
         const ctx = { pose: [3, 4, 5, 0, 0, 0], player: { name: 'test' } };
-        const pose = mod.getPlayerContextPose({ pose: [1, 2, 3] }, ctx);
+        const pose = mod.Get_Player_Context_Pose({ pose: [1, 2, 3] }, ctx);
         expect(pose[0]).toBe(1);
     });
 
     it('should fallback to ctx.pose when payload lacks pose', () => {
         const ctx = { pose: [3, 4, 5, 0, 0, 0], player: { name: 'test' } };
-        const pose = mod.getPlayerContextPose({}, ctx);
+        const pose = mod.Get_Player_Context_Pose({}, ctx);
         expect(pose[0]).toBe(3);
     });
 
     it('should pad pose to 6 elements', () => {
         const ctx = { pose: [1, 2, 3], player: { name: 'test' } };
-        const pose = mod.getPlayerContextPose({}, ctx);
+        const pose = mod.Get_Player_Context_Pose({}, ctx);
         expect(pose).toHaveLength(6);
         expect(pose[3]).toBe(0);
     });
 
     it('should generate spawn pose when no pose available', () => {
         const ctx = { player: { name: 'test' } };
-        const pose = mod.getPlayerContextPose({}, ctx);
+        const pose = mod.Get_Player_Context_Pose({}, ctx);
         expect(pose).toHaveLength(6);
         expect(pose[1]).toBe(2);
     });
 });
 
-describe('getPlayerIdList', () => {
+describe('Get_Player_Id_List', () => {
     it('should return empty list when no players exist', async () => {
-        const list = await mod.getPlayerIdList(true);
+        const list = await mod.Get_Player_Id_List(true);
         expect(list).toEqual([]);
     });
 
     it('should return list with prepopulated IDs', async () => {
-        const { appendStorageArray } = await import('../../lib/primitives/StorageObjectStore.js');
-        await appendStorageArray('players', 'created', null, ['p11111']);
-        const list = await mod.getPlayerIdList(true);
+        const { Append_Storage_Array } = await import('../../lib/primitives/storage_object_store.js');
+        await Append_Storage_Array('players', 'created', null, ['p11111']);
+        const list = await mod.Get_Player_Id_List(true);
         expect(list).toEqual(['p11111']);
     });
 });
 
-describe('createPlayer and loadPlayer', () => {
+describe('Create_Player and Load_Player', () => {
     it('should create and then load a player', async () => {
-        await mod.getPlayerIdList(true);
+        await mod.Get_Player_Id_List(true);
 
-        const created = await mod.createPlayer({ id: 'p11111', name: 'Test' });
+        const created = await mod.Create_Player({ id: 'p11111', name: 'Test' });
         expect(created.id).toBe('p11111');
 
-        const loaded = await mod.loadPlayer('p11111');
+        const loaded = await mod.Load_Player('p11111');
         expect(loaded).toBeDefined();
         expect(loaded.id).toBe('p11111');
         expect(loaded.name).toBe('Test');
     });
 
     it('should reject duplicate creation', async () => {
-        await mod.getPlayerIdList(true);
-        await mod.createPlayer({ id: 'p11111', name: 'First' });
-        await expect(mod.createPlayer({ id: 'p11111', name: 'Dup' })).rejects.toThrow('Player already exists');
+        await mod.Get_Player_Id_List(true);
+        await mod.Create_Player({ id: 'p11111', name: 'First' });
+        await expect(mod.Create_Player({ id: 'p11111', name: 'Dup' })).rejects.toThrow('Player already exists');
     });
 
     it('should auto-prefix p to id on create', async () => {
-        await mod.getPlayerIdList(true);
-        const result = await mod.createPlayer({ id: '22222', name: 'Auto' });
+        await mod.Get_Player_Id_List(true);
+        const result = await mod.Create_Player({ id: '22222', name: 'Auto' });
         expect(result.id).toBe('p22222');
     });
 
     it('should return null for non-existent player', async () => {
-        await mod.getPlayerIdList(true);
-        const player = await mod.loadPlayer('p99999');
+        await mod.Get_Player_Id_List(true);
+        const player = await mod.Load_Player('p99999');
         expect(player).toBeNull();
     });
 });
 
-describe('savePlayer', () => {
+describe('Save_Player', () => {
     it('should save an existing player', async () => {
-        await mod.getPlayerIdList(true);
-        await mod.createPlayer({ id: 'p11111', name: 'Before' });
+        await mod.Get_Player_Id_List(true);
+        await mod.Create_Player({ id: 'p11111', name: 'Before' });
 
-        const result = await mod.savePlayer({ id: 'p11111', name: 'After' });
+        const result = await mod.Save_Player({ id: 'p11111', name: 'After' });
         expect(result.name).toBe('After');
     });
 
     it('should reject save for non-existent player', async () => {
-        await mod.getPlayerIdList(true);
-        await expect(mod.savePlayer({ id: 'p99999' })).rejects.toThrow('Player does not exist yet');
+        await mod.Get_Player_Id_List(true);
+        await expect(mod.Save_Player({ id: 'p99999' })).rejects.toThrow('Player does not exist yet');
     });
 });

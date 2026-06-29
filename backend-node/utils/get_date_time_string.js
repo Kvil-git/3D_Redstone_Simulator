@@ -7,7 +7,7 @@
  * @param {boolean} excludeOffset - Flag to exclude timezone offset. Defaults to true.
  * @returns {string} Returns the formatted date-time string based on input parameters.
  */
-export default function getDateTimeString(
+export default function Get_Date_Time_String(
     date = new Date(),
     hourOffset = NaN,
     excludeMs = true,
@@ -25,29 +25,29 @@ export default function getDateTimeString(
     d.setTime(d.getTime() + hourOffset * 60 * 60 * 1000);
 
     // Generate the date-time string without milliseconds
-    const dateTimeString = d
+    const date_time_string = d
         .toISOString()
         .substring(0, excludeMs ? 19 : 23)
         .replace('T', ' ');
 
     // Return the formatted date-time string without timezone offset if required
     if (excludeOffset) {
-        return dateTimeString;
+        return date_time_string;
     }
 
     // Calculate timezone hours and minutes for output
-    const tzHours = Math.floor(Math.abs(hourOffset)).toString().padStart(2, '0');
-    const tzMinutes = (Math.floor(Math.abs(hourOffset) / 60) % 60)
+    const tz_hours = Math.floor(Math.abs(hourOffset)).toString().padStart(2, '0');
+    const tz_minutes = (Math.floor(Math.abs(hourOffset) / 60) % 60)
         .toString()
         .padStart(2, '0');
 
     // Return the final formatted date-time string with timezone offset
     return (
-        dateTimeString +
+        date_time_string +
     ' ' +
     (hourOffset >= 0 ? '+' : '-') +
-    tzHours +
+    tz_hours +
     ':' +
-    tzMinutes
+    tz_minutes
     );
 }

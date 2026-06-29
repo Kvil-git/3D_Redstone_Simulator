@@ -3,17 +3,17 @@
  * @param {number} pid - The process ID to check.
  * @returns {Promise<boolean>} A promise that resolves to a boolean indicating if the process is running.
  */
-export async function isProcessRunningByPid(pid) {
-    let yesCount = 0;
-    let noCount = 0;
+export async function Is_Process_Running_By_Pid(pid) {
+    let yes_count = 0;
+    let no_count = 0;
 
     // Iterates through 8 attempts to check if the process is running by sending a signal 0 to the specified PID.
     for (let i = 0; i < 8; i++) {
         try {
             process.kill(parseInt(pid.toString().trim()), 0);
-            yesCount++;
+            yes_count++;
         } catch (err) {
-            noCount++;
+            no_count++;
         }
 
         // Waits for 70 milliseconds before the next attempt.
@@ -21,5 +21,5 @@ export async function isProcessRunningByPid(pid) {
     }
 
     // Returns true if more successful attempts were made than failed attempts.
-    return yesCount > noCount;
+    return yes_count > no_count;
 }

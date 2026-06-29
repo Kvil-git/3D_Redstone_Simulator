@@ -2,7 +2,7 @@
  * Parses a generic argument of many forms into a pose array.
  * @return {[number, number, number, number, number, number]}
  */
-export function normalizePose(obj) {
+export function Normalize_Pose(obj) {
     if (!obj) {
         throw new Error('Invalid pose argument');
     }

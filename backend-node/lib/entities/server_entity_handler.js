@@ -1,15 +1,14 @@
-import { ServerChunk } from '../ServerChunk.js';
+import { Server_Chunk } from '../server_chunk.js';
 
-const list = [];
 
 /**
- * @typedef {InstanceType<typeof ServerEntityEventHandler>} ServerEntityEvent2
- * @typedef {ConstructorParameters<typeof ServerEntityEventHandler>} ServerEntityEvent
+ * @typedef {InstanceType<typeof Server_Entity_Event_Handler>} ServerEntityEvent2
+ * @typedef {ConstructorParameters<typeof Server_Entity_Event_Handler>} ServerEntityEvent
  */
 
-export class ServerEntityEventHandler {
+export class Server_Entity_Event_Handler {
     static listenForEntityEvents(cx, cy, cz, callback) {
-        ServerChunk.get(cx, cy, cz).on('entity', (event, ctx) => {
+        Server_Chunk.get(cx, cy, cz).on('entity', (_event, _ctx) => {
 
         });
         ;
@@ -25,7 +24,7 @@ export class ServerEntityEventHandler {
         return detach;
     }
 
-    static addEntityToScene(entity) {
+    static addEntityToScene(_entity) {
     //entity.pose[0]
     // find nearby players
     // send the entity to them
@@ -38,5 +37,5 @@ export class ServerEntityEventHandler {
 }
 
 const handlers = {
-    spawn: ServerEntityEventHandler.emitSpawn,
+    spawn: Server_Entity_Event_Handler.emitSpawn,
 };

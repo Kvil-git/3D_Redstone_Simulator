@@ -5,9 +5,9 @@ import {
     ids,
     keys,
     blockStore,
-} from './BlockSharedStorage.js';
+} from './block_shared_storage.js';
 
-const saveDelay = 0;
+const save_delay = 0;
 
 /**
  * Searches for a block type by its ID or name and return its data, optionally updating it with the provided data.
@@ -17,7 +17,7 @@ const saveDelay = 0;
  * @param {boolean} canUpdate
  * @param {boolean} strict
  */
-export async function blockTypeUpdate(
+export async function Block_Type_Update(
     id_or_name_or_data,
     canCreate = false,
     canUpdate = false,
@@ -103,13 +103,13 @@ export async function blockTypeUpdate(
     if (!current.key) {
         throw new Error('Block type must have a key to be created');
     }
-    const idList = Object.keys(lookup['id-data'])
+    const id_list = Object.keys(lookup['id-data'])
         .map((i) => parseInt(String(i)))
         .filter(Boolean)
         .sort();
     if (!current.id) {
-        for (let z = (idList[idList.length - 1] || 0) + 1; z < 256; z++) {
-            if (!idList.includes(z) && !ids.has(z)) {
+        for (let z = (id_list[id_list.length - 1] || 0) + 1; z < 256; z++) {
+            if (!id_list.includes(z) && !ids.has(z)) {
                 current.id = z;
                 break;
             }
@@ -125,22 +125,22 @@ export async function blockTypeUpdate(
     lookup['id-data'][current.id] = current;
     lookup['id-key'][current.id] = current.key;
     lookup['key-id'][current.key] = current.id;
-    await blockTypeSave('update');
+    await Block_Type_Save('update');
     return current;
 }
 
 let tmr;
-async function blockTypeSave(source) {
+async function Block_Type_Save(source) {
     if (reloadCount === 0) {
         await loadBlockTypeKeyData();
     }
-    if (saveDelay && source === 'update' && !tmr) {
-        tmr = setTimeout(blockTypeSave, saveDelay);
+    if (save_delay && source === 'update' && !tmr) {
+        tmr = setTimeout(Block_Type_Save, save_delay);
     }
-    if (saveDelay && source === 'update') {
+    if (save_delay && source === 'update') {
         return;
     }
-    if (saveDelay) {
+    if (save_delay) {
         tmr = null;
     }
     try {
@@ -154,7 +154,7 @@ async function blockTypeSave(source) {
         await blockStore.save(`type-data`, every);
     } catch (err) {
         console.log('Failed updating block type data:', err);
-        if (!saveDelay || source === 'update') {
+        if (!save_delay || source === 'update') {
             throw err;
         }
     }

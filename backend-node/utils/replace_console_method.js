@@ -1,58 +1,58 @@
 import fs from 'fs';
-import { getCurrentStackList } from './getCurrentStackList.js';
+import { Get_Current_Stack_List } from './get_current_stack_list.js';
 
-const resetOutput = true;
-const removeColor = true;
-
-/** @type {Record<string, any>} */
-const methodsRecord = {};
+const reset_output = true;
+const remove_color = true;
 
 /** @type {Record<string, any>} */
-const outputRecord = {};
+const methods_record = {};
+
+/** @type {Record<string, any>} */
+const output_record = {};
 
 /** @type {Record<string, Record<string, number>>} */
-const countRecord = {};
+const count_record = {};
 
 const write0 = process.stdout.write;
 const write1 = process.stderr.write;
 
 let s;
 let f;
-let writeArray;
+let write_array;
 
-function augmentProcessWrite(outputFilePath, ...args) {
+function Augment_Process_Write(output_file_path, ...args) {
     let text =
     typeof args[0] === 'string'
         ? args[0]
         : args[0] instanceof Buffer
             ? args[0].toString('utf-8')
             : '?';
-    if (writeArray instanceof Array) {
-        writeArray.push(text);
+    if (write_array instanceof Array) {
+        write_array.push(text);
     }
-    if (outputFilePath) {
+    if (output_file_path) {
         const list =
-      outputFilePath instanceof Array
-          ? outputFilePath
-          : outputFilePath.split(',');
-        for (const outputFilePath of list) {
-            if (outputFilePath.endsWith('.json')) {
+      output_file_path instanceof Array
+          ? output_file_path
+          : output_file_path.split(',');
+        for (const output_file_path of list) {
+            if (output_file_path.endsWith('.json')) {
                 continue;
             }
-            if (['source', 'src', 'self'].includes(outputFilePath)) {
+            if (['source', 'src', 'self'].includes(output_file_path)) {
                 if (s.endsWith('index.js')) { /* skip self */ }
                 continue;
             }
-            if (!outputRecord[outputFilePath]) {
-                outputRecord[outputFilePath] = true;
-                if (resetOutput) {
-                    fs.writeFileSync(outputFilePath, '', 'utf-8');
+            if (!output_record[output_file_path]) {
+                output_record[output_file_path] = true;
+                if (reset_output) {
+                    fs.writeFileSync(output_file_path, '', 'utf-8');
                 }
             }
-            const save = removeColor ? text.replace(new RegExp(String.fromCharCode(27) + '\\[\\d+m', 'g'), '') : text;
+            const save = remove_color ? text.replace(new RegExp(String.fromCharCode(27) + '\\[\\d+m', 'g'), '') : text;
             fs.appendFileSync(
-                outputFilePath,
-                outputFilePath.endsWith('.json') || outputFilePath.endsWith('.jsonl')
+                output_file_path,
+                output_file_path.endsWith('.json') || output_file_path.endsWith('.jsonl')
                     ? `${JSON.stringify(save)},\n`
                     : save,
                 'utf-8',
@@ -68,7 +68,7 @@ function augmentProcessWrite(outputFilePath, ...args) {
     write0.call(process.stdout, text);
 }
 
-function augmentConsoleArgumentList(method, relativePath, args, stackList) {
+function Augment_Console_Argument_List(method, relativePath, args, stack_list) {
     const now = new Date().getTime();
     let aux;
     for (let i = 0; i < args.length; i++) {
@@ -79,13 +79,13 @@ function augmentConsoleArgumentList(method, relativePath, args, stackList) {
       args[i] instanceof Date &&
       !isNaN((aux = args[i].getTime()))
         ) {
-            const dateStr = new Date(args[i].getTime() - 3 * 60 * 60 * 1000)
+            const date_str = new Date(args[i].getTime() - 3 * 60 * 60 * 1000)
                 .toISOString()
                 .replace('T', ' ')
                 .replace('Z', '')
                 .substring(0, 19);
             const parts = [
-                dateStr.endsWith('.000') ? dateStr.substring(0, 19) : dateStr,
+                date_str.endsWith('.000') ? date_str.substring(0, 19) : date_str,
             ];
             const d = Math.abs(now - aux);
             if (!(d < 10 || d > 24 * 60 * 60 * 1_000)) {
@@ -102,12 +102,12 @@ function augmentConsoleArgumentList(method, relativePath, args, stackList) {
             continue;
         }
     }
-    s = stackList[0].path;
-    let p = stackList[0].path.replace(/\\/g, '/');
+    s = stack_list[0].path;
+    let p = stack_list[0].path.replace(/\\/g, '/');
     if (p.replace(/\\/g, '/').startsWith(relativePath)) {
         p = `./${p.substring(relativePath.length + 1)}`;
     }
-    p += `:${stackList[0].line}`;
+    p += `:${stack_list[0].line}`;
     args.unshift(p);
     if (method === 'debug') {
         args.unshift('[D]');
@@ -119,37 +119,37 @@ function augmentConsoleArgumentList(method, relativePath, args, stackList) {
     return args;
 }
 
-export function replaceConsoleMethod(
+export function Replace_Console_Method(
     method = 'log',
     outputFileList = ['', ['']][0],
 ) {
-    if (methodsRecord[method]) {
+    if (methods_record[method]) {
         return 'already-replaced';
     }
-    const cl = (methodsRecord[method] = console[method]);
+    const cl = (methods_record[method] = console[method]);
 
-    countRecord[method] = {};
+    count_record[method] = {};
 
     const cwd =
     typeof process === 'object' ? process.cwd().replace(/\\/g, '/') : '';
 
-    const outputFiles =
+    const output_files =
     outputFileList instanceof Array
         ? outputFileList
         : outputFileList.split(',');
 
-    const srcOutputList = outputFiles.filter((a) =>
+    const src_output_list = output_files.filter((a) =>
         ['source', 'src', 'self'].includes(a),
     );
-    const jsonOutputList = outputFiles.filter(
-        (a) => !srcOutputList.includes(a) && a.endsWith('.json'),
+    const json_output_list = output_files.filter(
+        (a) => !src_output_list.includes(a) && a.endsWith('.json'),
     );
-    const normalOutputList = outputFiles.filter(
-        (a) => !srcOutputList.includes(a) && !jsonOutputList.includes(a),
+    const normal_output_list = output_files.filter(
+        (a) => !src_output_list.includes(a) && !json_output_list.includes(a),
     );
 
-    const writer = augmentProcessWrite.bind(cl, normalOutputList);
-    const augment = augmentConsoleArgumentList.bind(cl, method, cwd);
+    const writer = Augment_Process_Write.bind(cl, normal_output_list);
+    const augment = Augment_Console_Argument_List.bind(cl, method, cwd);
 
     // @ts-ignore
     console[method] = function wrappedConsoleMethod(...args) {
@@ -177,7 +177,7 @@ export function replaceConsoleMethod(
                 }
                 cl.call(
                     console,
-                    `[replaceConsoleMethod] Error: Invalid result from method argument`,
+                    `[Replace_Console_Method] Error: Invalid result from method argument`,
                     {
                         args,
                         result,
@@ -186,12 +186,12 @@ export function replaceConsoleMethod(
                 throw new Error('Invalid result from method argument');
             }
 
-            const parsed = getCurrentStackList(new Error('a'));
+            const parsed = Get_Current_Stack_List(new Error('a'));
 
             if (!parsed) {
                 cl.call(
                     console,
-                    `[replaceConsoleMethod] Error: 'parsed' is undefined`,
+                    `[Replace_Console_Method] Error: 'parsed' is undefined`,
                     {
                         parsed,
                         args,
@@ -203,7 +203,7 @@ export function replaceConsoleMethod(
             if (!parsed.stack[0]) {
                 cl.call(
                     console,
-                    `[replaceConsoleMethod] Error: No data found in 'parsed'`,
+                    `[Replace_Console_Method] Error: No data found in 'parsed'`,
                     {
                         parsed,
                         args,
@@ -215,7 +215,7 @@ export function replaceConsoleMethod(
             if (!parsed.stack[0].path) {
                 cl.call(
                     console,
-                    `[replaceConsoleMethod] Error: First stack trace's 'path' is undefined`,
+                    `[Replace_Console_Method] Error: First stack trace's 'path' is undefined`,
                     {
                         parsed,
                         args,
@@ -226,19 +226,19 @@ export function replaceConsoleMethod(
             parsed.stack = parsed.stack.filter(
                 (item, index) => index !== 0 && item.type !== 'node:internal',
             );
-            const firstStack = parsed.stack[0];
+            const first_stack = parsed.stack[0];
             if (!augment(args, parsed.stack)) {
                 return;
             }
-            const c = countRecord[method][args[0]] || 0;
-            countRecord[method][args[0]] = c + 1;
+            const c = count_record[method][args[0]] || 0;
+            count_record[method][args[0]] = c + 1;
 
-            for (const outputFilePath of jsonOutputList) {
+            for (const output_file_path of json_output_list) {
                 try {
-                    if (!outputRecord[outputFilePath]) {
-                        outputRecord[outputFilePath] = true;
-                        if (resetOutput) {
-                            fs.writeFileSync(outputFilePath, '', 'utf-8');
+                    if (!output_record[output_file_path]) {
+                        output_record[output_file_path] = true;
+                        if (reset_output) {
+                            fs.writeFileSync(output_file_path, '', 'utf-8');
                         }
                     }
                     const parts = [`"${args[0]}`];
@@ -259,15 +259,15 @@ export function replaceConsoleMethod(
                             parts.push(', ');
                         }
                     }
-                    fs.appendFileSync(outputFilePath, `${parts.join('')}],\n`, 'utf-8');
+                    fs.appendFileSync(output_file_path, `${parts.join('')}],\n`, 'utf-8');
                 } catch (err) {
                     cl.call(console, '\nFailed at logging:', err, '\n');
                 }
             }
             f = args[0];
             try {
-                if (srcOutputList.length) {
-                    writeArray = [];
+                if (src_output_list.length) {
+                    write_array = [];
                 }
                 process.stdout.write = writer;
                 process.stderr.write = writer;
@@ -275,27 +275,27 @@ export function replaceConsoleMethod(
                 process.stdout.write = write0;
                 process.stderr.write = write1;
                 if (
-                    writeArray instanceof Array &&
-          writeArray?.[0]?.startsWith(f) &&
-          fs.existsSync(firstStack.path) &&
-          firstStack.path.endsWith('.js') &&
-          writeArray.length
+                    write_array instanceof Array &&
+          write_array?.[0]?.startsWith(f) &&
+          fs.existsSync(first_stack.path) &&
+          first_stack.path.endsWith('.js') &&
+          write_array.length
                 ) {
-                    const raw = fs.readFileSync(firstStack.path, 'utf-8');
+                    const raw = fs.readFileSync(first_stack.path, 'utf-8');
                     const lines = raw.split('\n');
-                    const line = lines[firstStack.line - 1];
-                    const start = line.substring(0, firstStack.col - 1);
-                    const slice = line.substring(firstStack.col - 1);
+                    const line = lines[first_stack.line - 1];
+                    const start = line.substring(0, first_stack.col - 1);
+                    const slice = line.substring(first_stack.col - 1);
                     if (start.includes('console') && slice.startsWith(`${method}(`)) {
-                        updateSourceFile(
-                            firstStack.path,
+                        Update_Source_File(
+                            first_stack.path,
                             raw,
-                            lines.slice(0, firstStack.line - 1).join('\n').length +
-                firstStack.col +
+                            lines.slice(0, first_stack.line - 1).join('\n').length +
+                first_stack.col +
                 method.length,
                             parsed.stack,
                             args.slice(1),
-                            writeArray.join(''),
+                            write_array.join(''),
                         );
 
                     }
@@ -311,13 +311,13 @@ export function replaceConsoleMethod(
     };
 }
 
-function updateSourceFile(
-    filePath,
+function Update_Source_File(
+    file_path,
     fileText,
     startIndex,
     stack,
     args,
-    text,
+    _text,
 ) {
     const b = fileText.indexOf(')', startIndex + 1);
     if (b === -1) {
@@ -327,13 +327,13 @@ function updateSourceFile(
     const subject = fileText.substring(startIndex + 1, b);
     let right = fileText.substring(b);
 
-    const skipPrefix =
+    const skip_prefix =
     typeof args[0] === 'string' &&
     args[0].length &&
     (subject.startsWith('"' + args[0] + subject[0]) ||
       subject.startsWith("'" + args[0] + subject[0]) ||
       subject.startsWith('`' + args[0] + subject[0]));
-    const filtered = skipPrefix ? args.slice(1) : args;
+    const filtered = skip_prefix ? args.slice(1) : args;
     const txt = JSON.stringify(
         filtered.length === 1 ? filtered[0] : filtered,
     );
@@ -362,13 +362,13 @@ function updateSourceFile(
     const overwrite =
     Math.abs(updated.length - fileText.length) <= 11111;
     if (overwrite) {
-        fs.writeFileSync(filePath, updated, 'utf-8');
+        fs.writeFileSync(file_path, updated, 'utf-8');
     /*
     write0.call(
       process.stdout,
       "\n--\n" +
         JSON.stringify({
-          filePath,
+          file_path,
           fileText: fileText.length,
           startIndex,
           args,

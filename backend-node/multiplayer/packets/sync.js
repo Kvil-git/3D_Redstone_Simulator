@@ -1,7 +1,6 @@
-import { ServerChunk } from '../../lib/ServerChunk.js';
-import { ServerRegion } from '../../lib/ServerRegion.js';
+import { Server_Chunk } from '../../lib/server_chunk.js';
+import { Server_Region } from '../../lib/server_region.js';
 
-const chunk_data_size_limit = 1024 * 256;
 
 export async function sync(payload, ctx) {
     const { type, client } = payload;
@@ -33,7 +32,7 @@ export async function sync(payload, ctx) {
         if (!id || typeof id !== 'string') {continue;}
         if (id.startsWith('b') || id.startsWith('c')) {
             //console.log(`Syncing chunk with id: ${id}`);
-            const chunk = ServerChunk.from(id);
+            const chunk = Server_Chunk.from(id);
             if (!chunk) {
                 throw new Error(`Invalid chunk identifier: ${id}`);
             }
@@ -45,7 +44,7 @@ export async function sync(payload, ctx) {
         }
         if (id.startsWith('r')) {
             //console.log(`Syncing region with id: ${id}`);
-            const region = ServerRegion.from(id);
+            const region = Server_Region.from(id);
             if (!region) {
                 throw new Error(`Invalid region identifier: ${id}`);
             }

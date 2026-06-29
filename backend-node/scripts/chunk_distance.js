@@ -1,14 +1,14 @@
 import fs from 'fs';
-import { getProjectFolderPath } from '../utils/getProjectFolderPath.js';
+import { Get_Project_Folder_Path } from '../utils/get_project_folder_path.js';
 
 const MAX_CACHE_FILE_COUNT = 4;
 
-const localCache = new Map();
+const local_cache = new Map();
 
 let cache;
-export async function getChunkOffsetCache(forceReset = false) {
+export async function Get_Chunk_Offset_Cache(forceReset = false) {
     if (!cache || forceReset) {
-        const parent = getProjectFolderPath('backend-data', 'cache');
+        const parent = Get_Project_Folder_Path('backend-data', 'cache');
         const files = await fs.promises.readdir(parent);
         const list = files.filter(f => f.startsWith('chunkOffsets') && f.endsWith('.js')).map(f => ({
             path: `${parent}/${f}`,
@@ -23,19 +23,19 @@ export async function getChunkOffsetCache(forceReset = false) {
 }
 
 if (process.argv[1].endsWith('chunkDistance.js')) {
-    //generateJsChunkOffsetCache().then(r=>(r !== undefined)&&console.log("test() return:", r)).catch(err => { console.log("test() failed:",err); process.exit(1); });
-    //console.log(await getChunkOffsets(32, 10));
-    console.log(await getChunkOffsets(3*3*3, 9));
+    //Generate_Js_Chunk_Offset_Cache().then(r=>(r !== undefined)&&console.log("test() return:", r)).catch(err => { console.log("test() failed:",err); process.exit(1); });
+    //console.log(await Get_Chunk_Offsets(32, 10));
+    console.log(await Get_Chunk_Offsets(3*3*3, 9));
 }
 
-export async function getChunkOffsets(maxCount = 64, maxDistance = 16) {
-    const cacheKey = `${maxCount}-${maxDistance}`;
-    if (localCache.has(cacheKey)) {
-        return localCache.get(cacheKey);
+export async function Get_Chunk_Offsets(maxCount = 64, maxDistance = 16) {
+    const cache_key = `${maxCount}-${maxDistance}`;
+    if (local_cache.has(cache_key)) {
+        return local_cache.get(cache_key);
     }
 
     const result = [];
-    const list = await getChunkOffsetCache();
+    const list = await Get_Chunk_Offset_Cache();
     for (const file of list) {
         if (!file.distances) {
             const module = await import(`file:///${file.path}`);
@@ -45,12 +45,12 @@ export async function getChunkOffsets(maxCount = 64, maxDistance = 16) {
         }
         for (let i = 0; i < file.offsets.length; i++) {
             if (maxDistance && file.distances[i] > maxDistance) {
-                localCache.set(cacheKey, result);
+                local_cache.set(cache_key, result);
                 return result;
             }
             for (let j = 0; j < file.offsets[i].length; j++) {
                 if (maxCount && result.length >= maxCount) {
-                    localCache.set(cacheKey, result);
+                    local_cache.set(cache_key, result);
                     return result;
                 }
                 result.push(file.offsets[i][j] + ',' + file.distances[i]);
@@ -58,19 +58,20 @@ export async function getChunkOffsets(maxCount = 64, maxDistance = 16) {
         }
     }
 
-    localCache.set(cacheKey, result);
-    if (localCache.size > 64) {
-        const oldestKey = Array.from(localCache.keys())[0];
-        localCache.delete(oldestKey);
+    local_cache.set(cache_key, result);
+    if (local_cache.size > 64) {
+        const oldest_key = Array.from(local_cache.keys())[0];
+        local_cache.delete(oldest_key);
     }
     return result;
 }
 
-async function generateJsChunkOffsetCache() {
-    const parent = getProjectFolderPath('backend-data', 'cache');
+// eslint-disable-next-line no-unused-vars
+async function Generate_Js_Chunk_Offset_Cache() {
+    const parent = Get_Project_Folder_Path('backend-data', 'cache');
     await fs.promises.mkdir(parent, { recursive: true });
     console.log('Generating distance sequence...');
-    const list = generateChunkDistanceSequence(48);
+    const list = Generate_Chunk_Distance_Sequence(48);
     console.log('Got list with', list.length, 'distances.');
     let from = 0;
     let j = 0;
@@ -78,8 +79,8 @@ async function generateJsChunkOffsetCache() {
     console.log('Writing chunk offset files...');
     for (let i = 0; i < list.length; i++) {
         const { chunks } = list[i];
-        const chunkArray = Array.from(chunks.values());
-        const json = JSON.stringify(chunkArray);
+        const chunk_array = Array.from(chunks.values());
+        const json = JSON.stringify(chunk_array);
         size += json.length;
         if (size >= 8*1024 || i+1=== list.length) {
             const counts = list.slice(from, i).map((a,i)=>list.slice(0, from+i).map(a=>a.chunks.size).reduce((a,b)=>a+b, 0));
@@ -105,15 +106,15 @@ async function generateJsChunkOffsetCache() {
 }
 
 
-async function generateCsvChunkOffsetCache() {
-    const parent = getProjectFolderPath('backend-data', 'cache');
+// eslint-disable-next-line no-unused-vars
+async function Generate_Csv_Chunk_Offset_Cache() {
+    const parent = Get_Project_Folder_Path('backend-data', 'cache');
     await fs.promises.mkdir(parent, { recursive: true });
     console.log('Generating distance sequence...');
-    const list = generateChunkDistanceSequence(48);
+    const list = Generate_Chunk_Distance_Sequence(48);
     console.log('Got list with', list.length, 'distances.');
     let j = 0;
     let size = 0;
-    let lastTarget;
     console.log('Writing chunk offset files...');
     for (let i = 0; i < list.length; i++) {
         const { dist, chunks } = list[i];
@@ -138,14 +139,14 @@ async function generateCsvChunkOffsetCache() {
     }
 }
 
-function generateChunkDistanceSequence(side = 64) {
-    const record = generateChunkDistanceRecord(side);
+function Generate_Chunk_Distance_Sequence(side = 64) {
+    const record = Generate_Chunk_Distance_Record(side);
     const list = Object.entries(record).map(([key, chunks]) => ({ dist: parseFloat(key), chunks })).sort((a, b) => a.dist - b.dist);
     console.log('Generated', list.length, 'chunk distance records. First:', list[0]);
     return list;
 }
 
-function generateChunkDistanceRecord(side = 64) {
+function Generate_Chunk_Distance_Record(side = 64) {
     /** @type {Record<string, Set<string>>}  */
     const record = {};
     let steps = 0;

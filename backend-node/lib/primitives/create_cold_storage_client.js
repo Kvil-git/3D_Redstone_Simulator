@@ -1,9 +1,9 @@
 
 
-import { getProjectFolderPath } from '../../utils/getProjectFolderPath.js';
+import { Get_Project_Folder_Path } from '../../utils/get_project_folder_path.js';
 import { sfs } from '../../utils/sfs.js';
 
-const dataFolderPath = getProjectFolderPath('backend-data');
+const data_folder_path = Get_Project_Folder_Path('backend-data');
 
 /**
  * @param {string} type
@@ -11,12 +11,12 @@ const dataFolderPath = getProjectFolderPath('backend-data');
  * @param {boolean} [canCreate]
  * @returns {Promise<any>}
  */
-export async function createColdStorageClient(
+export async function Create_Cold_Storage_Client(
     type = '',
     singleFile = undefined,
     canCreate = false,
 ) {
-    const root = `${dataFolderPath}/c-${type}${singleFile ? '.json' : ''}`;
+    const root = `${data_folder_path}/c-${type}${singleFile ? '.json' : ''}`;
     const s = await sfs.stat(root);
     if (singleFile === undefined) {
         singleFile = s.isFile() ? true : s.isDirectory() ? false : undefined;
@@ -56,9 +56,9 @@ export async function createColdStorageClient(
         await sfs.mkdir(root);
     }
     if (singleFile === true) {
-        return createSingleFileStorage(type);
+        return Create_Single_File_Storage(type);
     } else if (singleFile === false) {
-        return createMultipleFileStorage(type);
+        return Create_Multiple_File_Storage(type);
     } else {
         throw new Error('Unhandled arguments');
     }
@@ -78,8 +78,8 @@ export async function createColdStorageClient(
  *    save: (data: any) => Promise<any>
  * }} - A single file storage object with methods to get, load, and save data.
  */
-export function createSingleFileStorage(type) {
-    const root = `${dataFolderPath}/c-${type}.json`;
+export function Create_Single_File_Storage(type) {
+    const root = `${data_folder_path}/c-${type}.json`;
     return {
         latest: {
             data: undefined,
@@ -139,8 +139,8 @@ export function createSingleFileStorage(type) {
  *    save: (name: string, data: any) => Promise<any>
  * }} - A multiple file storage object with methods to get, list, load, and save data.
  */
-export function createMultipleFileStorage(type) {
-    const root = `${dataFolderPath}/c-${type}`;
+export function Create_Multiple_File_Storage(type) {
+    const root = `${data_folder_path}/c-${type}`;
     return {
         latest: {},
         async get(name, prop, strict = false, reload = false) {

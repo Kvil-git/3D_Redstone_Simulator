@@ -3,28 +3,28 @@ import fs from 'fs';
 import process from 'process';
 import child_process from 'child_process';
 
-const logStarts = true;
-const logErrors = true;
-const logReads = false;
-const logWrites = true;
+const log_starts = true;
+const log_errors = true;
+const log_reads = false;
+const log_writes = true;
 
-const printBeforeFsOperations = '';
-const printAfterFsOperations = '';
-const createParentFolderOnFileWriteEnoent = true;
-const returnUndefinedOnEnoentRead = true;
-const returnUndefinedOnEnoentStat = true;
+const print_before_fs_operations = '';
+const print_after_fs_operations = '';
+const create_parent_folder_on_file_write_enoent = true;
+const return_undefined_on_enoent_read = true;
+const return_undefined_on_enoent_stat = true;
 
-const formatLog = (prefix = '', path = '', ...args) =>
+const Format_Log = (prefix = '', path = '', ...args) =>
     console.log(`\x1b[92m${prefix}\x1b[0m \x1b[36m${path}\x1b[0m`, ...args);
 
-const startLog = !logStarts
+const start_log = !log_starts
     ? () => {}
-    : (prefix = '', path = '', ...args) => formatLog(prefix, path, ...args);
+    : (prefix = '', path = '', ...args) => Format_Log(prefix, path, ...args);
 
-const errorLog = !logErrors
+const error_log = !log_errors
     ? () => {}
     : (prefix = '', path = '', ...args) =>
-        formatLog(
+        Format_Log(
             prefix,
             path,
             typeof args[0] === 'string' ? `\x1b[31m${args[0]}\x1b[0m` : args[0],
@@ -32,71 +32,71 @@ const errorLog = !logErrors
         );
 
 /**
- * @param {any} filePath
+ * @param {any} file_path
  * @param {boolean} asRelative
  * @returns {string}
  */
-function localNormalizeFilePath(filePath, asRelative = true) {
-    if (filePath === null || filePath === undefined) {
+function Local_Normalize_File_Path(file_path, asRelative = true) {
+    if (file_path === null || file_path === undefined) {
         throw new Error(
-            `Unexpected file system path argument: ${JSON.stringify(filePath)}`,
+            `Unexpected file system path argument: ${JSON.stringify(file_path)}`,
         );
     }
-    if (typeof filePath !== 'string') {
+    if (typeof file_path !== 'string') {
         throw new Error(
             `Unexpected file system path argument type: ${JSON.stringify(
-                typeof filePath,
+                typeof file_path,
             )}`,
         );
     }
-    if (filePath.length === 0) {
+    if (file_path.length === 0) {
         throw new Error(`Invalid empty file system path (0 characters)`);
     }
-    const disallowedChars = filePath
+    const disallowed_chars = file_path
         .split('')
         .filter((f) => '\\*?"<>|'.includes(f))
         .join('');
-    if (disallowedChars) {
+    if (disallowed_chars) {
         throw new Error(
             `Invalid file system path with disallowed characters ${JSON.stringify(
-                disallowedChars,
-            )} at ${JSON.stringify(filePath)}`,
+                disallowed_chars,
+            )} at ${JSON.stringify(file_path)}`,
         );
     }
-    filePath = path.resolve(filePath).replace(/\//g, '/');
-    const disallowedSubstr = ['undefined', 'null', 'NaN'].find(
+    file_path = path.resolve(file_path).replace(/\//g, '/');
+    const disallowed_substr = ['undefined', 'null', 'NaN'].find(
         (bad) =>
-            filePath.includes(`/${bad}/`) ||
-      filePath.includes(`/${bad}.`) ||
-      filePath.includes(`/${bad}-`) ||
-      filePath.endsWith(`.${bad}`) ||
-      filePath.endsWith(`/${bad}`),
+            file_path.includes(`/${bad}/`) ||
+      file_path.includes(`/${bad}.`) ||
+      file_path.includes(`/${bad}-`) ||
+      file_path.endsWith(`.${bad}`) ||
+      file_path.endsWith(`/${bad}`),
     );
-    if (disallowedSubstr) {
+    if (disallowed_substr) {
         throw new Error(
             `Path contains disallowed substring ${JSON.stringify(
-                disallowedSubstr,
-            )} at ${JSON.stringify(filePath)}`,
+                disallowed_substr,
+            )} at ${JSON.stringify(file_path)}`,
         );
     }
     if (!asRelative) {
-        return filePath;
+        return file_path;
     }
     const cwd = process.cwd().replace(/\//g, '/');
-    if (filePath.startsWith(`${cwd}/`)) {
-        return `.${filePath.substring(cwd.length)}`;
+    if (file_path.startsWith(`${cwd}/`)) {
+        return `.${file_path.substring(cwd.length)}`;
     }
     if (
         [`${cwd}`, `${cwd}/`, `${cwd}/.`, `${cwd}/./`, `${cwd}/./.`].includes(
-            filePath,
+            file_path,
         )
     ) {
-        return filePath.endsWith('/') ? './' : '.';
+        return file_path.endsWith('/') ? './' : '.';
     }
-    return filePath;
+    return file_path;
 }
 
-export default function replaceFs() {
+export default function Replace_Fs() {
     // @ts-ignore
     globalThis.fs = fs;
     // @ts-ignore
@@ -105,7 +105,7 @@ export default function replaceFs() {
     globalThis.child_process = child_process;
 
     /** @type {any} */
-    const cache = replaceFs;
+    const cache = Replace_Fs;
 
     if (cache['_init']) {
         return;
@@ -125,69 +125,69 @@ export default function replaceFs() {
 
     cache['_init'] = methods;
 
-    fs.writeFileSync = wrapSyncFsOp.bind(fs, methods._ws);
-    fs.appendFileSync = wrapSyncFsOp.bind(fs, methods._as);
-    fs.readFileSync = wrapSyncFsOp.bind(fs, methods._rs);
+    fs.writeFileSync = Wrap_Sync_Fs_Op.bind(fs, methods._ws);
+    fs.appendFileSync = Wrap_Sync_Fs_Op.bind(fs, methods._as);
+    fs.readFileSync = Wrap_Sync_Fs_Op.bind(fs, methods._rs);
 
-    fs.promises.writeFile = wrapAsyncFsOp.bind(fs.promises, methods._w);
-    fs.promises.appendFile = wrapAsyncFsOp.bind(fs.promises, methods._a);
-    fs.promises.readFile = wrapAsyncFsOp.bind(fs.promises, methods._r);
+    fs.promises.writeFile = Wrap_Async_Fs_Op.bind(fs.promises, methods._w);
+    fs.promises.appendFile = Wrap_Async_Fs_Op.bind(fs.promises, methods._a);
+    fs.promises.readFile = Wrap_Async_Fs_Op.bind(fs.promises, methods._r);
 
     try {
     // @ts-ignore
-        fs.statSync = wrapSyncFsOp.bind(fs, methods._ss);
+        fs.statSync = Wrap_Sync_Fs_Op.bind(fs, methods._ss);
     } catch (err) { /* ignore */ }
     try {
     // @ts-ignore
-        fs.promises.stat = wrapAsyncFsOp.bind(fs.promises, methods._s);
+        fs.promises.stat = Wrap_Async_Fs_Op.bind(fs.promises, methods._s);
     } catch (err) { /* ignore */ }
 
-    const ls = logStarts;
-    const le = logErrors;
+    const ls = log_starts;
+    const le = log_errors;
 
-    function parseFsOp(method, filePath, ...args) {
+    function Parse_Fs_Op(method, file_path, ...args) {
         const self = method.name.includes('Sync') ? fs : fs.promises;
         const id = `[fs.${self === fs.promises ? 'promises.' : ''}${method.name}]`;
-        const isRead = method === methods._rs || method === methods._r;
-        const isWrite = method === methods._ws || method === methods._w;
-        const isAppend = method === methods._as || method === methods._a;
-        const isStat = method === methods._s || method === methods._ss;
-        filePath = localNormalizeFilePath(filePath);
-        const exists = fs.existsSync(filePath);
-        const parentExists = fs.existsSync(path.dirname(filePath));
-        printBeforeFsOperations && process.stdout.write(printBeforeFsOperations);
+        const is_read = method === methods._rs || method === methods._r;
+        const is_write = method === methods._ws || method === methods._w;
+        const is_append = method === methods._as || method === methods._a;
+        const is_stat = method === methods._s || method === methods._ss;
+        file_path = Local_Normalize_File_Path(file_path);
+        const exists = fs.existsSync(file_path);
+        const parent_exists = fs.existsSync(path.dirname(file_path));
+        print_before_fs_operations && process.stdout.write(print_before_fs_operations);
 
-        if (args[0] && (ls || le) && (isWrite || isAppend)) {
+        if (args[0] && (ls || le) && (is_write || is_append)) {
             if (typeof args[0] !== 'string' && !(args[0] instanceof Buffer)) {
                 throw new Error(
-                    `Unexpected ${isWrite ? 'write' : 'append'} argument of type "${typeof args[0]}"`,
+                    `Unexpected ${is_write ? 'write' : 'append'} argument of type "${typeof args[0]}"`,
                 );
             }
         }
 
-        if ((!isRead || logReads) && (!isWrite || logWrites) && logStarts) {
-            startLog(
+        if ((!is_read || log_reads) && (!is_write || log_writes) && log_starts) {
+            start_log(
                 id,
-                filePath,
-                exists && isAppend
+                file_path,
+                exists && is_append
                     ? '(appending)'
-                    : exists && isWrite
+                    : exists && is_write
                         ? '(overwritting)'
                         : exists
                             ? '(exists)'
-                            : (isWrite || isAppend) && parentExists
+                            : (is_write || is_append) && parent_exists
                                 ? '(will be created)'
-                                : parentExists
+                                : parent_exists
                                     ? '(does not exist)'
                                     : '(parent does not exist)',
-                isRead && typeof args[0] === 'string'
+                is_read && typeof args[0] === 'string'
                     ? `(${args[0]})`
-                    : !isWrite && !isAppend ? '' : typeof args[0] === 'string'
+                    : !is_write && !is_append ? '' : typeof args[0] === 'string'
                         ? args[0].length
                         : args[0] instanceof Buffer
                             ? args[0].byteLength
                             : NaN,
-                isWrite || isAppend
+                is_write || is_append
                     ? typeof args[0] === 'string'
                         ? 'chars'
                         : args[0] instanceof Buffer
@@ -199,108 +199,108 @@ export default function replaceFs() {
         return {
             self,
             id,
-            filePath,
-            isRead,
-            isWrite,
-            isAppend,
-            isStat,
+            file_path,
+            is_read,
+            is_write,
+            is_append,
+            is_stat,
             exists,
-            parentExists,
+            parent_exists,
         };
     }
 
-    function wrapSyncFsOp(method, rawFilePath, ...args) {
+    function Wrap_Sync_Fs_Op(method, rawFilePath, ...args) {
         const {
             self,
             id,
-            isWrite,
-            isAppend,
-            isRead,
-            isStat,
-            parentExists,
-            filePath,
-        } = parseFsOp(method, rawFilePath, ...args);
+            is_write,
+            is_append,
+            is_read,
+            is_stat,
+            parent_exists,
+            file_path,
+        } = Parse_Fs_Op(method, rawFilePath, ...args);
         try {
             if (
-                createParentFolderOnFileWriteEnoent &&
-        !parentExists &&
-        (isWrite || isAppend)
+                create_parent_folder_on_file_write_enoent &&
+        !parent_exists &&
+        (is_write || is_append)
             ) {
-                ls && console.log('[fs] Creating parent folder of', [filePath], '...');
-                fs.mkdirSync(path.dirname(path.resolve(filePath)));
+                ls && console.log('[fs] Creating parent folder of', [file_path], '...');
+                fs.mkdirSync(path.dirname(path.resolve(file_path)));
             }
-            const r = method.call(self, filePath, ...args);
-            printAfterFsOperations && process.stdout.write(printAfterFsOperations);
+            const r = method.call(self, file_path, ...args);
+            print_after_fs_operations && process.stdout.write(print_after_fs_operations);
             return r;
         } catch (err) {
-            printAfterFsOperations && process.stdout.write(printAfterFsOperations);
-            const isNotFound = err.code === 'ENOENT';
-            if (isNotFound && returnUndefinedOnEnoentRead && isRead) {
+            print_after_fs_operations && process.stdout.write(print_after_fs_operations);
+            const is_not_found = err.code === 'ENOENT';
+            if (is_not_found && return_undefined_on_enoent_read && is_read) {
                 return undefined;
             }
-            if (isNotFound && returnUndefinedOnEnoentStat && isStat) {
+            if (is_not_found && return_undefined_on_enoent_stat && is_stat) {
                 return undefined;
             }
             if (
-                isNotFound &&
-        createParentFolderOnFileWriteEnoent &&
-        (isWrite || isAppend)
+                is_not_found &&
+        create_parent_folder_on_file_write_enoent &&
+        (is_write || is_append)
             ) {
-                ls && console.log('[fs] Creating parent folder of', [filePath], '...');
-                fs.mkdirSync(path.dirname(path.resolve(filePath)), { recursive: true });
-                printBeforeFsOperations &&
-          process.stdout.write(printBeforeFsOperations);
-                const r = method.call(self, filePath, ...args);
-                printAfterFsOperations && process.stdout.write(printAfterFsOperations);
+                ls && console.log('[fs] Creating parent folder of', [file_path], '...');
+                fs.mkdirSync(path.dirname(path.resolve(file_path)), { recursive: true });
+                print_before_fs_operations &&
+          process.stdout.write(print_before_fs_operations);
+                const r = method.call(self, file_path, ...args);
+                print_after_fs_operations && process.stdout.write(print_after_fs_operations);
                 return r;
             }
-            le && errorLog(id, filePath, err.code, 'Error:', err.message);
+            le && error_log(id, file_path, err.code, 'Error:', err.message);
             throw err;
         }
     }
 
-    async function wrapAsyncFsOp(method, rawFilePath, ...args) {
+    async function Wrap_Async_Fs_Op(method, rawFilePath, ...args) {
         const {
             self,
             id,
-            isWrite,
-            isAppend,
-            isRead,
-            isStat,
-            parentExists,
-            filePath,
-        } = parseFsOp(method, rawFilePath, args);
+            is_write,
+            is_append,
+            is_read,
+            is_stat,
+            parent_exists,
+            file_path,
+        } = Parse_Fs_Op(method, rawFilePath, args);
         try {
             if (
-                createParentFolderOnFileWriteEnoent &&
-        !parentExists &&
-        (isWrite || isAppend)
+                create_parent_folder_on_file_write_enoent &&
+        !parent_exists &&
+        (is_write || is_append)
             ) {
-                ls && console.log('[fs] Creating parent folder of', [filePath], '...');
-                await fs.promises.mkdir(path.dirname(path.resolve(filePath)));
+                ls && console.log('[fs] Creating parent folder of', [file_path], '...');
+                await fs.promises.mkdir(path.dirname(path.resolve(file_path)));
             }
-            const r = await method.call(self, filePath, ...args);
-            printAfterFsOperations && process.stdout.write(printAfterFsOperations);
+            const r = await method.call(self, file_path, ...args);
+            print_after_fs_operations && process.stdout.write(print_after_fs_operations);
             return r;
         } catch (err) {
-            le && errorLog(id, filePath, 'Failed with code', [err.code]);
+            le && error_log(id, file_path, 'Failed with code', [err.code]);
             if (err.code === 'ENOENT') {
                 if (
-                    (returnUndefinedOnEnoentRead && isRead) ||
-          (returnUndefinedOnEnoentStat && isStat)
+                    (return_undefined_on_enoent_read && is_read) ||
+          (return_undefined_on_enoent_stat && is_stat)
                 ) {
                     return undefined;
                 }
                 if (
-                    createParentFolderOnFileWriteEnoent &&
+                    create_parent_folder_on_file_write_enoent &&
           (method === methods._ws || method === methods._as)
                 ) {
-                    fs.promises.mkdir(path.dirname(path.resolve(filePath)));
-                    printBeforeFsOperations &&
-            process.stdout.write(printBeforeFsOperations);
-                    const r = await method.call(fs.promises, filePath, ...args);
-                    printAfterFsOperations &&
-            process.stdout.write(printAfterFsOperations);
+                    fs.promises.mkdir(path.dirname(path.resolve(file_path)));
+                    print_before_fs_operations &&
+            process.stdout.write(print_before_fs_operations);
+                    const r = await method.call(fs.promises, file_path, ...args);
+                    print_after_fs_operations &&
+            process.stdout.write(print_after_fs_operations);
                     return r;
                 }
             }

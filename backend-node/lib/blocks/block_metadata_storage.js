@@ -1,17 +1,17 @@
 
 import fs from 'fs';
-import { getStorageObjectFilePath, loadStorageObject, writeStorageObject } from '../primitives/StorageObjectStore.js';
-import { blockNamingRecord, getBlockNamingKey, loadBlockNameData } from './BlockSharedStorage.js';
+import { Get_Storage_Object_File_Path, Load_Storage_Object, Write_Storage_Object } from '../primitives/storage_object_store.js';
+import { block_naming_record, Load_Block_Name_Data } from './block_shared_storage.js';
 
-const metadataCache = {};
+const metadata_cache = {};
 
-export function normalizeBlockIdentifier(id_or_key_or_obj) {
+export function Normalize_Block_Identifier(id_or_key_or_obj) {
     if (!id_or_key_or_obj) {
         throw new Error('Block metadata identifier is required');
     }
     let id;
     let key;
-    if (id_or_key_or_obj && typeof id_or_key_or_obj === 'object' && metadataCache[id_or_key_or_obj.key] === id_or_key_or_obj) {
+    if (id_or_key_or_obj && typeof id_or_key_or_obj === 'object' && metadata_cache[id_or_key_or_obj.key] === id_or_key_or_obj) {
         id = id_or_key_or_obj.id;
         key = id_or_key_or_obj.key;
         return { id, key };
@@ -22,30 +22,30 @@ export function normalizeBlockIdentifier(id_or_key_or_obj) {
     } else if (ident && typeof ident === 'string' && ident.length) {
         key = ident = ident.trim().toUpperCase();
     }
-    id_or_key_or_obj = blockNamingRecord.get(String(ident));
-    if (!id_or_key_or_obj && !blockNamingRecord.size) {
-        throw new Error('Block naming record is not loaded. Call loadBlockNameData() first.');
+    id_or_key_or_obj = block_naming_record.get(String(ident));
+    if (!id_or_key_or_obj && !block_naming_record.size) {
+        throw new Error('Block naming record is not loaded. Call Load_Block_Name_Data() first.');
     }
     id = id_or_key_or_obj.id;
     key = id_or_key_or_obj.key;
     return { id, key };
 }
 
-export async function loadBlockMetadata(id_or_key_or_obj, resetCache = false) {
-    const { id, key } = normalizeBlockIdentifier(id_or_key_or_obj);
-    if (metadataCache[key] && !resetCache) {
-        return metadataCache[key];
+export async function Load_Block_Metadata(id_or_key_or_obj, resetCache = false) {
+    const { id, key } = Normalize_Block_Identifier(id_or_key_or_obj);
+    if (metadata_cache[key] && !resetCache) {
+        return metadata_cache[key];
     }
     const name = key.replace(/\W/g, ' ').replace(/\s\s+/g, ' ').trim().replace(/\s/g, '_').toLowerCase();
     if (!name || name.length <= 2 || /^\d+$/.test(name) || !/^[a-z_]+$/.test(name)) {
         throw new Error(`Invalid block metadata identifier: ${JSON.stringify(name)}`);
     }
-    let data = await loadStorageObject('blocks', name, null, null);
+    let data = await Load_Storage_Object('blocks', name, null, null);
     if (!data) {
-        if (!blockNamingRecord.size) {
-            await loadBlockNameData(true);
+        if (!block_naming_record.size) {
+            await Load_Block_Name_Data(true);
         }
-        const obj = blockNamingRecord.get(key) || blockNamingRecord.get(String(id));
+        const obj = block_naming_record.get(key) || block_naming_record.get(String(id));
         if (!obj) {
             console.log(`Block metadata for key "${key}" and id "${id}" not found in naming record.`);
             return null;
@@ -53,7 +53,7 @@ export async function loadBlockMetadata(id_or_key_or_obj, resetCache = false) {
         data = { id: obj.id, key: obj.key, textures: [] };
     }
     data.loaded = Math.floor(Date.now());
-    const target = getStorageObjectFilePath('blocks', name, null, false);
+    const target = Get_Storage_Object_File_Path('blocks', name, null, false);
     try {
         const stat = await fs.promises.stat(target);
         data.updated = Math.floor(stat.mtimeMs);
@@ -64,19 +64,15 @@ export async function loadBlockMetadata(id_or_key_or_obj, resetCache = false) {
     if (data.type === 'block') {
         delete data.type;
     }
-    metadataCache[key] = data;
-    return metadataCache[key];
+    metadata_cache[key] = data;
+    return metadata_cache[key];
 }
 
 /**
  * Check if the str has an ending dot (an extension)
  * @param {any} str
  */
-function isStringPath(str) {
-    return str && typeof str === 'string' && str.length > 5 && [4, 5].includes(str.length - str.lastIndexOf('.'));
-}
-
-export async function saveBlockMetadata(data) {
+export async function Save_Block_Metadata(data) {
     if (!data.key || typeof data.key !== 'string') {
         throw new Error('Block metadata must have a "key" property');
     }
@@ -87,7 +83,7 @@ export async function saveBlockMetadata(data) {
     if (data.data) {
         throw new Error('Block metadata "data" property is reserved and cannot be used');
     }
-    const existing = await loadStorageObject('blocks', data.key, null);
+    const existing = await Load_Storage_Object('blocks', data.key, null);
     if (!existing || typeof existing !== 'object') {
         throw new Error(`Block metadata with key "${data.key}" does not exist`);
     }
@@ -113,6 +109,6 @@ export async function saveBlockMetadata(data) {
         textures: data.textures || existing.textures || [],
         ...data,
     };
-    await writeStorageObject('blocks', name, null, obj);
+    await Write_Storage_Object('blocks', name, null, obj);
     return data;
 }

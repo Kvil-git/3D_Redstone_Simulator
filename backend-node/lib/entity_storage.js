@@ -1,24 +1,16 @@
-import { normalizePose } from '../utils/normalizePose.js';
+import { Normalize_Pose } from '../utils/normalize_pose.js';
 import {
-    appendRawEntityData,
-    appendRawEntityMeta,
-    createNewEntityId,
-    loadRawEntityData,
-    removeRawEntityData,
-    saveRawEntityData,
-} from './entities/rawEntityStore.js';
+    Append_Raw_Entity_Data,
+    Append_Raw_Entity_Meta,
+    Create_New_Entity_Id,
+    Load_Raw_Entity_Data,
+    Remove_Raw_Entity_Data,
+    Save_Raw_Entity_Data,
+} from './entities/raw_entity_store.js';
 
-const sample = {
-    id: '',
-    section: '',
-    created: 0,
-    type: '',
-    pose: [],
-    events: 0,
-};
 
-export async function loadServerEntity(id) {
-    const data = await loadRawEntityData(id);
+export async function Load_Server_Entity(id) {
+    const data = await Load_Raw_Entity_Data(id);
     return data;
 }
 
@@ -28,10 +20,10 @@ export async function loadServerEntity(id) {
  * @param {T} obj
  * @returns {Promise<T & typeof sample>}
  */
-export async function createServerEntity(obj) {
-    obj.pose = normalizePose(obj);
+export async function Create_Server_Entity(obj) {
+    obj.pose = Normalize_Pose(obj);
     obj.created = Date.now();
-    obj.id = await createNewEntityId(obj);
+    obj.id = await Create_New_Entity_Id(obj);
     obj.events = 0;
     const meta = {
         id: obj.id,
@@ -40,12 +32,12 @@ export async function createServerEntity(obj) {
         type: obj.type || '',
         pose: obj.pose || [],
     };
-    await appendRawEntityMeta(meta);
-    await saveRawEntityData(obj);
-    return wrapEntityObject(obj);
+    await Append_Raw_Entity_Meta(meta);
+    await Save_Raw_Entity_Data(obj);
+    return Wrap_Entity_Object(obj);
 }
 
-function wrapEntityObject(obj) {
+function Wrap_Entity_Object(obj) {
     if (!obj.update) {
         obj.update = (...args) => {
             const now = Date.now();
@@ -61,60 +53,60 @@ function wrapEntityObject(obj) {
                 }
                 obj.events++;
             }
-            return appendRawEntityData(obj, args);
+            return Append_Raw_Entity_Data(obj, args);
         };
     }
     if (!obj.remove) {
-        obj.remove = removeEntity.bind(null, obj);
+        obj.remove = Remove_Entity.bind(null, obj);
     }
     return obj;
 }
 
-export async function loadEntity(id_or_obj) {
-    return await loadRawEntityData(id_or_obj);
+export async function Load_Entity(id_or_obj) {
+    return await Load_Raw_Entity_Data(id_or_obj);
 }
 
-export async function removeEntity(id_or_obj) {
-    updateNearbyEntities([], typeof id_or_obj === 'object' ? [id_or_obj] : [{id: id_or_obj}]);
-    return await removeRawEntityData(id_or_obj);
+export async function Remove_Entity(id_or_obj) {
+    Update_Nearby_Entities([], typeof id_or_obj === 'object' ? [id_or_obj] : [{id: id_or_obj}]);
+    return await Remove_Raw_Entity_Data(id_or_obj);
 }
 
 /**
  * The last chunk string by entity id
  * @type {Map<string, string>}
  */
-const nearbyIdCache = new Map();
+const nearby_id_cache = new Map();
 
 /**
  * The list of entities by chunk string
  * @type {Map<string, any[]>}
  */
-const nearbyEntityCache = new Map();
+const nearby_entity_cache = new Map();
 
-export function updateNearbyEntities(entities = [], removed = []) {
+export function Update_Nearby_Entities(entities = [], removed = []) {
     let updates = 0;
     // Remove entities from the maps
     for (const entity of removed) {
-        const chunk = nearbyIdCache.get(entity.id);
+        const chunk = nearby_id_cache.get(entity.id);
         if (chunk) {
             updates++;
-            nearbyIdCache.delete(entity.id);
-            const list = nearbyEntityCache.get(chunk);
+            nearby_id_cache.delete(entity.id);
+            const list = nearby_entity_cache.get(chunk);
             if (list) {
                 const updated = list.filter((e) => e.id !== entity.id);
                 if (updated.length === 0) {
                     updates++;
-                    nearbyEntityCache.delete(chunk);
+                    nearby_entity_cache.delete(chunk);
                 } else if (updated.length !== list.length) {
                     updates++;
-                    nearbyEntityCache.set(chunk, updated);
+                    nearby_entity_cache.set(chunk, updated);
                 }
             }
         }
     }
     // Add entities to the maps
     for (const entity of entities) {
-        const chunk = nearbyIdCache.get(entity.id);
+        const chunk = nearby_id_cache.get(entity.id);
         entity.chunk = entity.pose
             .slice(0, 3)
             .map((v) => Math.floor(v / 16))
@@ -122,38 +114,38 @@ export function updateNearbyEntities(entities = [], removed = []) {
         // Double check list at chunk has this entity
         if (entity.chunk === chunk) {
             // Verify if the previous chunk must be added.
-            const list = nearbyEntityCache.get(entity.chunk);
+            const list = nearby_entity_cache.get(entity.chunk);
             if (!list?.length) {
                 updates++;
-                nearbyEntityCache.set(entity.chunk, [entity]);
+                nearby_entity_cache.set(entity.chunk, [entity]);
             } else if (
                 list[entity.chunkIndex]?.id !== entity.id &&
         !list.find((e) => e.id === entity.id)
             ) {
                 updates++;
                 list.push(entity);
-                nearbyEntityCache.set(entity.chunk, [entity]);
+                nearby_entity_cache.set(entity.chunk, [entity]);
             }
         } else {
             // Verify if the previous chunk must be removed.
             if (chunk) {
-                const list = nearbyEntityCache.get(chunk);
+                const list = nearby_entity_cache.get(chunk);
                 if (list) {
                     const updated = list.filter((e) => e.id !== entity.id);
                     if (updated.length === 0) {
                         updates++;
-                        nearbyEntityCache.delete(chunk);
+                        nearby_entity_cache.delete(chunk);
                     } else if (updated.length !== list.length) {
                         updates++;
-                        nearbyEntityCache.set(chunk, updated);
+                        nearby_entity_cache.set(chunk, updated);
                     }
                 }
             }
             // Update the cached chunk for this entity
             updates++;
-            nearbyIdCache.set(entity.id, entity.chunk);
+            nearby_id_cache.set(entity.id, entity.chunk);
             // Add the entity to the new chunk list if it not already exists
-            const list = nearbyEntityCache.get(entity.chunk) || [];
+            const list = nearby_entity_cache.get(entity.chunk) || [];
             const i =
         list[entity.chunkIndex]?.id === entity.id
             ? entity.chunkIndex
@@ -162,7 +154,7 @@ export function updateNearbyEntities(entities = [], removed = []) {
                 updates++;
                 entity.chunkIndex = list.length;
                 list.push(entity);
-                nearbyEntityCache.set(entity.chunk, list);
+                nearby_entity_cache.set(entity.chunk, list);
             } else {
                 entity.chunkIndex = i;
             }
@@ -171,7 +163,7 @@ export function updateNearbyEntities(entities = [], removed = []) {
     return updates;
 }
 
-export async function getEntitiesNearby(pos, offset) {
+export async function Get_Entities_Nearby(pos, offset) {
     const entities = [];
     const ids = new Set();
     const chunks = new Set();
@@ -190,7 +182,7 @@ export async function getEntitiesNearby(pos, offset) {
                     continue;
                 }
                 chunks.add(chunk);
-                const list = nearbyEntityCache.get(chunk);
+                const list = nearby_entity_cache.get(chunk);
                 if (!list?.length) {
                     continue;
                 }

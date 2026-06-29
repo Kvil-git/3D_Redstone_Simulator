@@ -1,5 +1,5 @@
 import { describe, it, expect, jest, beforeEach, afterEach } from '@jest/globals';
-import { createServerStore } from '../../lib/ServerStore.js';
+import { Create_Server_Store } from '../../lib/server_store.js';
 
 function make_Mock_Options() {
     const options = {
@@ -9,13 +9,13 @@ function make_Mock_Options() {
         appendChanges:  jest.fn(),
         clearChanges:   jest.fn(),
         applyEvent:     jest.fn(),
-        sampleState:    { id: '', blocks: {}, fileSize: 0 },
+        sample_state:    { id: '', blocks: {}, fileSize: 0 },
         unsaved_event_limit: 5,
         saved_event_limit:   10,
         unsaved_time_limit:  500,
         typeName: 'test',
     };
-    options.loadState.mockResolvedValue(JSON.parse(JSON.stringify(options.sampleState)));
+    options.loadState.mockResolvedValue(JSON.parse(JSON.stringify(options.sample_state)));
     options.loadChanges.mockResolvedValue([]);
     options.writeState.mockResolvedValue(100);
     options.appendChanges.mockResolvedValue(undefined);
@@ -24,7 +24,7 @@ function make_Mock_Options() {
     return options;
 }
 
-describe('createServerStore', () => {
+describe('Create_Server_Store', () => {
     beforeEach(() => {
         jest.useFakeTimers();
     });
@@ -35,12 +35,12 @@ describe('createServerStore', () => {
 
     describe('initialization', () => {
         it('should throw when required options are missing', () => {
-            expect(() => createServerStore({})).toThrow('ServerStore requires');
+            expect(() => Create_Server_Store({})).toThrow('ServerStore requires');
         });
 
         it('should return a store object with load/add/flush methods', () => {
             const opts = make_Mock_Options();
-            const store = createServerStore(opts);
+            const store = Create_Server_Store(opts);
             expect(store).toHaveProperty('load');
             expect(store).toHaveProperty('add');
             expect(store).toHaveProperty('flush');
@@ -50,19 +50,19 @@ describe('createServerStore', () => {
     describe('load', () => {
         it('should load state and changes for an instance', async () => {
             const opts = make_Mock_Options();
-            const store = createServerStore(opts);
+            const store = Create_Server_Store(opts);
             const instance = { id: 'test1' };
 
             await store.load(instance);
 
-            expect(opts.loadState).toHaveBeenCalledWith('test1', opts.sampleState);
+            expect(opts.loadState).toHaveBeenCalledWith('test1', opts.sample_state);
             expect(opts.loadChanges).toHaveBeenCalledWith('test1');
             expect(instance.loaded).toBeGreaterThan(0);
         });
 
         it('should skip loading if instance is already loaded', async () => {
             const opts = make_Mock_Options();
-            const store = createServerStore(opts);
+            const store = Create_Server_Store(opts);
             const instance = { id: 'test1', loaded: 100, state: { blocks: {} } };
 
             await store.load(instance);
@@ -77,7 +77,7 @@ describe('createServerStore', () => {
                 { type: 'set', x: 1, y: 0, z: 0, b: 2 },
                 { type: 'remove', x: 0, y: 0, z: 0 },
             ]);
-            const store = createServerStore(opts);
+            const store = Create_Server_Store(opts);
             const instance = { id: 'chunk1' };
 
             await store.load(instance);
@@ -92,7 +92,7 @@ describe('createServerStore', () => {
                 { type: 'spawn' },
                 { type: 'set', x: 0, y: 0, z: 0, b: 1 },
             ]);
-            const store = createServerStore(opts);
+            const store = Create_Server_Store(opts);
             const instance = { id: 'chunk1' };
 
             await store.load(instance);
@@ -104,7 +104,7 @@ describe('createServerStore', () => {
     describe('add', () => {
         it('should queue the event in instance.unsaved', async () => {
             const opts = make_Mock_Options();
-            const store = createServerStore(opts);
+            const store = Create_Server_Store(opts);
             const instance = { id: 'test1', unsaved: [], eventCount: 0, state: { fileSize: 100 } };
 
             await store.add(instance, { type: 'set', x: 0, y: 0, z: 0, b: 1 });
@@ -115,7 +115,7 @@ describe('createServerStore', () => {
 
         it('should flush immediately when unsaved exceeds limit', async () => {
             const opts = make_Mock_Options();
-            const store = createServerStore(opts);
+            const store = Create_Server_Store(opts);
             // NOTE: The limit check uses this.unsaved/this.state/this.eventCount
             // (store properties), NOT instance properties — so it never fires
             // with the current API. Documenting as-is.
@@ -136,7 +136,7 @@ describe('createServerStore', () => {
 
         it('should set a deferred flush timer when no timer exists (flush is called)', async () => {
             const opts = make_Mock_Options();
-            const store = createServerStore(opts);
+            const store = Create_Server_Store(opts);
             const instance = { id: 'test1', unsaved: [], eventCount: 0, state: { fileSize: 100 } };
 
             await store.add(instance, { type: 'set', x: 0, y: 0, z: 0, b: 1 });
@@ -149,7 +149,7 @@ describe('createServerStore', () => {
     describe('flush', () => {
         it('should save full state when fileSize is 0 and there are unsaved events', async () => {
             const opts = make_Mock_Options();
-            const store = createServerStore(opts);
+            const store = Create_Server_Store(opts);
             const instance = {
                 id: 'test1',
                 unsaved: [{ type: 'set', x: 0, y: 0, z: 0, b: 1 }],
@@ -167,7 +167,7 @@ describe('createServerStore', () => {
 
         it('should append changes when unsaved + events under saved_event_limit', async () => {
             const opts = make_Mock_Options();
-            const store = createServerStore(opts);
+            const store = Create_Server_Store(opts);
             const instance = {
                 id: 'test1',
                 unsaved: [{ type: 'set', x: 0, y: 0, z: 0, b: 1 }],
@@ -185,7 +185,7 @@ describe('createServerStore', () => {
 
         it('should deduplicate concurrent flushes', async () => {
             const opts = make_Mock_Options();
-            const store = createServerStore(opts);
+            const store = Create_Server_Store(opts);
             const instance = {
                 id: 'test1',
                 unsaved: [{ type: 'set', x: 0, y: 0, z: 0, b: 1 }],
@@ -204,7 +204,7 @@ describe('createServerStore', () => {
 
         it('should load instance before flushing if not loaded', async () => {
             const opts = make_Mock_Options();
-            const store = createServerStore(opts);
+            const store = Create_Server_Store(opts);
             const instance = {
                 id: 'test1',
                 unsaved: [{ type: 'set', x: 0, y: 0, z: 0, b: 1 }],

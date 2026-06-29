@@ -1,4 +1,4 @@
-export function applyEventOnEntityData(obj, event) {
+export function Apply_Event_On_Entity_Data(obj, event) {
     if (
         !obj ||
     typeof obj !== 'object' ||
@@ -30,7 +30,7 @@ export function applyEventOnEntityData(obj, event) {
     return obj;
 }
 
-function randDigit(a = 16, b = 16) {
+function Rand_Digit(a = 16, b = 16) {
     return Math.floor(Math.random() * a).toString(b);
 }
 
@@ -38,7 +38,7 @@ function randDigit(a = 16, b = 16) {
  * @param {string | {section?: string, x?: number, y?: number, z?: number, cx?: number, cy?: number, cz?: number} | number[] | {pose: {section?: string, x?: number, y?: number, z?: number, cx?: number, cy?: number, cz?: number} | number[]}} arg
  * @returns {string}
  */
-function getSectionCode(arg) {
+function Get_Section_Code(arg) {
     /** @type {any} */
     let any = arg;
     if (
@@ -109,8 +109,8 @@ function getSectionCode(arg) {
         .join('');
 }
 
-export function createEntityPair(obj) {
-    const section = getSectionCode(obj);
+export function Create_Entity_Pair(obj) {
+    const section = Get_Section_Code(obj);
     if (section.length !== 3) {
         throw new Error(`Invalid section: ${JSON.stringify(section)}`);
     }
@@ -118,7 +118,7 @@ export function createEntityPair(obj) {
     return {
         id: `${String(obj.parent?.[obj.parent?.length - 1] || '0')}${date.substring(
             date.length - 6,
-        )}${randDigit()}${randDigit()}`,
+        )}${Rand_Digit()}${Rand_Digit()}`,
         section,
     };
 }

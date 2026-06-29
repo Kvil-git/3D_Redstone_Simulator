@@ -1,12 +1,12 @@
 import {
-    appendServerChunkChanges,
-    clearServerChunkChanges,
-    loadServerChunkChanges,
-    loadServerChunkState,
-    writeServerChunkState,
-} from '../ServerChunkStore.js';
+    Append_Server_Chunk_Changes,
+    Clear_Server_Chunk_Changes,
+    Load_Server_Chunk_Changes,
+    Load_Server_Chunk_State,
+    Write_Server_Chunk_State,
+} from '../server_chunk_store.js';
 
-const sampleState = {
+const sample_state = {
     cx: 0,
     cy: 0,
     cz: 0,
@@ -20,7 +20,7 @@ const cache = {};
  * @param {any} event
  * @returns {Boolean} Whether the event changed the object
  */
-function applyServerChunkEvent(obj, event) {
+function Apply_Server_Chunk_Event(obj, event) {
     if (
         typeof event.x === 'number' &&
     typeof event.y === 'number' &&
@@ -74,16 +74,16 @@ function applyServerChunkEvent(obj, event) {
             return true;
         }
     }
-    const id = event.entity?.id || event.entityId || event.id;
+    const id = event.entity?.id || event.entity_id || event.id;
     if (id) {
         if (!obj.inside) {
             obj.inside = [];
         }
         if (event.type === 'enter' || event.type === '+') {
-            if (obj.inside.some((e) => e.id === id || e.entityId === id)) {
+            if (obj.inside.some((e) => e.id === id || e.entity_id === id)) {
                 return false;
             }
-            const idx = obj.inside.findIndex((e) => (e.id || e.entityId) > id);
+            const idx = obj.inside.findIndex((e) => (e.id || e.entity_id) > id);
             const entity = event.entity ? event.entity : { id };
             if (idx === -1) {
                 obj.inside.push(entity);
@@ -93,7 +93,7 @@ function applyServerChunkEvent(obj, event) {
             return true;
         }
         if (event.type === 'exit' || event.type === '-') {
-            const idx = obj.inside.findIndex((e) => e.id === id || e.entityId === id);
+            const idx = obj.inside.findIndex((e) => e.id === id || e.entity_id === id);
             if (idx === -1) {
                 return false;
             }
@@ -135,14 +135,14 @@ const saved_event_limit = 128;
 const unsaved_event_limit = 64;
 const unsaved_time_limit = 5000;
 
-export class ServerChunk {
+export class Server_Chunk {
     constructor(cx = 0, cy = 0, cz = 0) {
         this.id = `b${cy | 0}/${cx | 0}x${cz | 0}`;
         this.cx = cx | 0;
         this.cy = cy | 0;
         this.cz = cz | 0;
-        this.saveTimer = null;
-        //this.path = `${backendPath}/data/chunks/${this.id}.json`;
+        this.save_timer = null;
+        //this.path = `${backend_path}/data/chunks/${this.id}.json`;
         this.eventCount = 0;
         this.written = 0;
         this.loaded = 0;
@@ -152,7 +152,7 @@ export class ServerChunk {
     }
 
     static from(cx, cy, cz) {
-        if (cx instanceof ServerChunk && !cy && !cz) {
+        if (cx instanceof Server_Chunk && !cy && !cz) {
             return cx;
         }
         if (cx instanceof Array && cx.length === 3 && !cy && !cz) {
@@ -187,7 +187,7 @@ export class ServerChunk {
             throw new Error('Invalid id from arguments');
         }
         if (!cache[id]) {
-            cache[id] = new ServerChunk(cx, cy, cz);
+            cache[id] = new Server_Chunk(cx, cy, cz);
         }
         return cache[id];
     }
@@ -202,10 +202,10 @@ export class ServerChunk {
         if (!event.time) {
             event.time = Date.now();
         }
-        if (!this.saveTimer) {
-            this.saveTimer = setTimeout(this.flush, unsaved_time_limit);
+        if (!this.save_timer) {
+            this.save_timer = setTimeout(this.flush, unsaved_time_limit);
         }
-        applyServerChunkEvent(this, event);
+        Apply_Server_Chunk_Event(this, event);
         this.unsaved.push(event);
         if (this.unsaved.length > unsaved_event_limit) {
             await this.flush();
@@ -224,9 +224,9 @@ export class ServerChunk {
     async flush(limit = NaN) {
         this.flushing = true;
         try {
-            if (this.saveTimer) {
-                clearTimeout(this.saveTimer);
-                this.saveTimer = null;
+            if (this.save_timer) {
+                clearTimeout(this.save_timer);
+                this.save_timer = null;
             }
             if (!this.loaded) {
                 await this.load();
@@ -237,10 +237,10 @@ export class ServerChunk {
             );
             const total = this.eventCount + cutoff;
             if (total > saved_event_limit) {
-                await writeServerChunkState(this.id, this.state);
-                await clearServerChunkChanges(this.id);
+                await Write_Server_Chunk_State(this.id, this.state);
+                await Clear_Server_Chunk_Changes(this.id);
             } else {
-                await appendServerChunkChanges(this.id, this.unsaved.splice(0, cutoff));
+                await Append_Server_Chunk_Changes(this.id, this.unsaved.splice(0, cutoff));
             }
             this.flushing = false;
         } catch (err) {
@@ -251,11 +251,11 @@ export class ServerChunk {
 
     async load(apply = true) {
         const res = {
-            state: await loadServerChunkState(this.id, sampleState),
-            changes: await loadServerChunkChanges(this.id),
+            state: await Load_Server_Chunk_State(this.id, sample_state),
+            changes: await Load_Server_Chunk_Changes(this.id),
         };
         for (const event of res.changes) {
-            applyServerChunkEvent(res.state, event);
+            Apply_Server_Chunk_Event(res.state, event);
         }
         if (apply) {
             this.state = res.state;
@@ -269,6 +269,6 @@ export class ServerChunk {
         const cx = (x / 16) | 0;
         const cy = (y / 16) | 0;
         const cz = (z / 16) | 0;
-        return ServerChunk.from(cx, cy, cz);
+        return Server_Chunk.from(cx, cy, cz);
     }
 }

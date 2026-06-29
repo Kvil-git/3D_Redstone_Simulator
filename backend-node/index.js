@@ -3,9 +3,9 @@ import path from 'node:path';
 import http from 'node:http';
 import process from 'node:process';
 import child_process from 'node:child_process';
-import { getProjectFolderPath } from './utils/getProjectFolderPath.js';
+import { Get_Project_Folder_Path } from './utils/get_project_folder_path.js';
 
-const detached = extractArgs([
+const detached = Extract_Args([
     '--detach',
     '--detached',
     '--daemon',
@@ -15,11 +15,11 @@ const detached = extractArgs([
     '-bg',
 ]).length;
 
-const logFilePath = getProjectFolderPath('backend-data', detached ? 'detached.log' : 'server.log');
+const log_file_path = Get_Project_Folder_Path('backend-data', detached ? 'detached.log' : 'server.log');
 
-// replaceProcessOutput(logFilePath);
+// Replace_Process_Output(log_file_path);
 
-console.log('Writing logs to:', logFilePath);
+console.log('Writing logs to:', log_file_path);
 
 if (detached) {
     console.log('Spawning detached process');
@@ -41,35 +41,33 @@ if (detached) {
 }
 
 import { host, port, url } from './lib/init.js';
-import getMimeLookupRecord from './utils/getMimeLookupRecord.js';
+import Get_Mime_Lookup_Record from './utils/get_mime_lookup_record.js';
 import { once } from './utils/once.js';
-import { extractArgs } from './utils/extractArgs.js';
-import { handleRequestUpgrade } from './multiplayer/handleRequestUpgrade.js';
-import { replaceProcessOutput } from './utils/replaceProcessOutput.js';
-import getDateTimeString from './utils/getDateTimeString.js';
-import { index as handlePacket } from './multiplayer/packets/index.js';
-import { loadPlayer } from './lib/PlayerStorage.js';
+import { Extract_Args } from './utils/extract_args.js';
+import { Handle_Request_Upgrade } from './multiplayer/handle_request_upgrade.js';
+// import { Replace_Process_Output } from './utils/replace_process_output.js';
+import Get_Date_Time_String from './utils/get_date_time_string.js';
 
-const stopFileExtension = process.platform === 'win32' ? '.bat' : '';
-const stopFilePath = `${getProjectFolderPath('backend-data', `stop${stopFileExtension}`)}`;
-const stopFileContent = process.platform === 'win32'
+const stop_file_extension = process.platform === 'win32' ? '.bat' : '';
+const stop_file_path = `${Get_Project_Folder_Path('backend-data', `stop${stop_file_extension}`)}`;
+const stop_file_content = process.platform === 'win32'
     ? `taskkill /PID ${process.pid} /F\n`
     : `kill ${process.pid}\n`;
 
-fs.mkdirSync(getProjectFolderPath('backend-data'), { recursive: true });
-fs.writeFileSync(stopFilePath, stopFileContent, 'utf-8');
+fs.mkdirSync(Get_Project_Folder_Path('backend-data'), { recursive: true });
+fs.writeFileSync(stop_file_path, stop_file_content, 'utf-8');
 
-const blocksDataDir = getProjectFolderPath('backend-data', 'blocks');
-const blocksDataFile = getProjectFolderPath('backend-data', 'blocks', 'ids.jsonl');
-if (!fs.existsSync(blocksDataFile)) {
-    const seedBlocksFile = getProjectFolderPath('frontend', 'static', 'block-types', 'ids.jsonl');
-    if (fs.existsSync(seedBlocksFile)) {
-        fs.mkdirSync(blocksDataDir, { recursive: true });
-        fs.copyFileSync(seedBlocksFile, blocksDataFile);
-        console.log('Seeded block data from', seedBlocksFile);
+const blocks_data_dir = Get_Project_Folder_Path('backend-data', 'blocks');
+const blocks_data_file = Get_Project_Folder_Path('backend-data', 'blocks', 'ids.jsonl');
+if (!fs.existsSync(blocks_data_file)) {
+    const seed_blocks_file = Get_Project_Folder_Path('frontend', 'static', 'block-types', 'ids.jsonl');
+    if (fs.existsSync(seed_blocks_file)) {
+        fs.mkdirSync(blocks_data_dir, { recursive: true });
+        fs.copyFileSync(seed_blocks_file, blocks_data_file);
+        console.log('Seeded block data from', seed_blocks_file);
     }
 }
-fs.mkdirSync(getProjectFolderPath('frontend', 'assets', 'blocks'), { recursive: true });
+fs.mkdirSync(Get_Project_Folder_Path('frontend', 'assets', 'blocks'), { recursive: true });
 
 if (!host || !port) {
     console.log(
@@ -80,10 +78,10 @@ if (!host || !port) {
 
 console.log('Process', process.pid, 'binding to:', `http://${url}`, '...');
 
-const mimeLookup = getMimeLookupRecord();
-const projectRootPath = getProjectFolderPath();
+const mime_lookup = Get_Mime_Lookup_Record();
+const project_root_path = Get_Project_Folder_Path();
 
-async function handleRequest(req, res) {
+async function Handle_Request(req, res) {
     const url = req.url.toLowerCase().startsWith('/3d-redstone-simulator')
         ? req.url.substring('/3d-redstone-simulator'.length) || '/'
         : req.url;
@@ -113,16 +111,16 @@ async function handleRequest(req, res) {
             })
             .on('end', () => {
                 const buffer = Buffer.concat(body);
-                const clientLogFilePath = getProjectFolderPath('backend-data', 'client.log');
+                const client_log_file_path = Get_Project_Folder_Path('backend-data', 'client.log');
                 fs.promises
-                    .appendFile(clientLogFilePath, buffer)
+                    .appendFile(client_log_file_path, buffer)
                     .then(() => {
                         once(48, () => [
                             '[W]',
                             'Written',
                             buffer.byteLength,
                             'bytes of log from client to',
-                            clientLogFilePath,
+                            client_log_file_path,
                         ]);
                     })
                     .catch((err) => {
@@ -131,7 +129,7 @@ async function handleRequest(req, res) {
                             'Failed writing',
                             buffer.byteLength,
                             'bytes to',
-                            clientLogFilePath,
+                            client_log_file_path,
                             err.stack,
                         ]);
                     });
@@ -155,7 +153,7 @@ async function handleRequest(req, res) {
     res.end('Hello from the server!');
 }
 
-function execSafe(...args) {
+function Exec_Safe(...args) {
     for (const arg of args) {
         try {
             arg();
@@ -167,7 +165,7 @@ function execSafe(...args) {
 
 const server = http.createServer((req, res) => {
     // console.log("Handling", req.method, req.url);
-    handleRequest(req, res)
+    Handle_Request(req, res)
         .then((data) => {
             if (
                 data &&
@@ -177,7 +175,7 @@ const server = http.createServer((req, res) => {
         !data.path.includes('/../')
             ) {
                 const q = data.path.indexOf('?');
-                const target = path.join(projectRootPath, data.path.substring(0, q === -1 ? data.path.length : q));
+                const target = path.join(project_root_path, data.path.substring(0, q === -1 ? data.path.length : q));
                 if (!fs.existsSync(target)) {
                     console.log(
                         req.method,
@@ -185,26 +183,26 @@ const server = http.createServer((req, res) => {
                         'Cannot serve file (not found):',
                         target,
                     );
-                    return execSafe(
+                    return Exec_Safe(
                         () => res.writeHead(404, { 'Content-Type': 'text/plain' }),
                         () => res.end('Error: Could not find file'),
                     );
                 }
                 const dot = target.lastIndexOf('.');
-                const type = mimeLookup[dot >= target.length - 6 ? target.substring(dot + 1) : ''] || 'text/plain';
+                const type = mime_lookup[dot >= target.length - 6 ? target.substring(dot + 1) : ''] || 'text/plain';
                 const stat = fs.statSync(target);
-                const modifiedTime = getDateTimeString(stat.mtimeMs);
-                const etag = `${modifiedTime}|${stat.size}`;
-                const ifNoneMatch = req.headers['if-none-match'];
-                const ifModifiedSince = req.headers['if-modified-since'];
+                const modified_time = Get_Date_Time_String(stat.mtimeMs);
+                const etag = `${modified_time}|${stat.size}`;
+                const if_none_match = req.headers['if-none-match'];
+                const if_modified_since = req.headers['if-modified-since'];
                 const headers = {
                     'Content-Type': type,
-                    'Last-Modified': String(modifiedTime),
+                    'Last-Modified': String(modified_time),
                     'ETag': etag,
                     'Cache-Control': 'public, max-age=3600, stale-while-revalidate=3600',
                 };
                 try {
-                    const unmodified = ifNoneMatch === etag || (ifModifiedSince && Math.floor(new Date(ifModifiedSince).getTime() / 1000) >= Math.floor(stat.mtime.getTime() / 1000));
+                    const unmodified = if_none_match === etag || (if_modified_since && Math.floor(new Date(if_modified_since).getTime() / 1000) >= Math.floor(stat.mtime.getTime() / 1000));
                     if (req.method === 'HEAD' || !unmodified) {
                         headers['Content-Length'] = String(stat.size);
                     }
@@ -220,7 +218,7 @@ const server = http.createServer((req, res) => {
                     .readFile(target)
                     .then((buffer) => {
                         headers['Content-Length'] = String(buffer.byteLength);
-                        return execSafe(
+                        return Exec_Safe(
                             () =>
                                 res.writeHead(200, headers),
                             () => res.end(buffer),
@@ -229,7 +227,7 @@ const server = http.createServer((req, res) => {
                     .catch((err) => {
                         console.log(req.method, req.url, 'Failed');
                         console.error('Static request handling failed:', err);
-                        execSafe(
+                        Exec_Safe(
                             () => res.writeHead(500, { 'Content-Type': 'text/plain' }),
                             () => res.end(`${err.name}: ${err.message}`),
                         );
@@ -247,7 +245,7 @@ const server = http.createServer((req, res) => {
         }).catch((err) => {
             console.log(req.method, req.url, 'Failed');
             console.error('Request handling failed:', err);
-            execSafe(
+            Exec_Safe(
                 () => res.writeHead(500, { 'Content-Type': 'text/plain' }),
                 () => res.end(`${err.name}: ${err.message}`),
             );
@@ -255,8 +253,8 @@ const server = http.createServer((req, res) => {
 });
 
 server.on('upgrade', function (request, socket, head) {
-    /** @type {Parameters<typeof handleRequestUpgrade>[3]} */
-    const onError = (err) => {
+    /** @type {Parameters<typeof Handle_Request_Upgrade>[3]} */
+    const On_Error = (err) => {
         if (err === 'Socket from request ended') {
             console.log('[Noop] Socket from request ended', socket.writable ? '(still writable)' : socket.readable ? '(still readable)' : '');
             return;
@@ -306,7 +304,7 @@ server.on('upgrade', function (request, socket, head) {
             console.error('Error sending upgrade error response:', err);
         }
     };
-    handleRequestUpgrade(request, socket, head, onError)
+    Handle_Request_Upgrade(request, socket, head, On_Error)
         .then(() => {
             console.log('Upgrade request handled');
         })
@@ -344,18 +342,18 @@ server.on('error', (err) => {
 
 server.listen(parseInt(String(port)), host === 'localhost' ? '127.0.0.1' : host, async () => {
     console.log(`Started listening successfully on ${host}:${port}`);
-    const backendFiles = await fs.promises.readdir(getProjectFolderPath('backend-data'));
-    for (const file of backendFiles) {
+    const backend_files = await fs.promises.readdir(Get_Project_Folder_Path('backend-data'));
+    for (const file of backend_files) {
         if (file === 'pid.txt' || file === 'server.pid' || /^pid-\d+-port-\d+\.log$/.test(file)) {
             try {
-                await fs.promises.unlink(getProjectFolderPath('backend-data', file));
+                await fs.promises.unlink(Get_Project_Folder_Path('backend-data', file));
                 console.log('Removed file:', file);
             } catch (err) {
                 console.error('Failed to remove file:', file, err);
             }
         }
     }
-    await fs.promises.writeFile(getProjectFolderPath('backend-data', 'pid.txt'), `${process.pid} ${host}:${port}`, 'utf-8');
-    const filePath = getProjectFolderPath('backend-data', `pid-${process.pid}-port-${port}.log`);
-    await fs.promises.writeFile(filePath, `Process ${process.pid} started listening to http://${host}:${port}/ on ${getDateTimeString()} running from ${process.cwd()} with the following program arguments:\n${process.argv.join(' ')}\n`, 'utf-8');
+    await fs.promises.writeFile(Get_Project_Folder_Path('backend-data', 'pid.txt'), `${process.pid} ${host}:${port}`, 'utf-8');
+    const file_path = Get_Project_Folder_Path('backend-data', `pid-${process.pid}-port-${port}.log`);
+    await fs.promises.writeFile(file_path, `Process ${process.pid} started listening to http://${host}:${port}/ on ${Get_Date_Time_String()} running from ${process.cwd()} with the following program arguments:\n${process.argv.join(' ')}\n`, 'utf-8');
 });

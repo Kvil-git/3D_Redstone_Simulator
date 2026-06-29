@@ -1,80 +1,79 @@
-import { loadEntity, removeEntity } from '../../lib/EntityStorage.js';
-import { loadPlayer, playerCache, savePlayer } from '../../lib/PlayerStorage.js';
-import { connectedPlayerEntities, ServerRegion } from '../../lib/ServerRegion.js';
+import { Load_Player, player_cache, Save_Player } from '../../lib/player_storage.js';
+import { connected_player_entities, Server_Region } from '../../lib/server_region.js';
 const debug = false;
 export default async function close(packet, ctx) {
-    const playerId = packet.playerId || ctx?.playerId || ctx?.player?.id;
-    const entityId = packet.entityId || ctx?.entityId || ctx?.entity?.id;
+    const player_id = packet.player_id || ctx?.player_id || ctx?.player?.id;
+    const entity_id = packet.entity_id || ctx?.entity_id || ctx?.entity?.id;
 
-    debug && console.log('Received close packet:', {playerId, entityId}, packet, ctx);
+    debug && console.log('Received close packet:', {player_id, entity_id}, packet, ctx);
 
-    if (entityId && connectedPlayerEntities[entityId]) {
-        debug && console.log('Found connected player entity:', entityId, connectedPlayerEntities[entityId]);
-        if (connectedPlayerEntities[entityId].pose instanceof Array && connectedPlayerEntities[entityId].pose.length > 3) {
-            debug && console.log('Connected player entity pose:', connectedPlayerEntities[entityId].pose);
-            const region = ServerRegion.fromAbsolute(connectedPlayerEntities[entityId].pose);
+    if (entity_id && connected_player_entities[entity_id]) {
+        debug && console.log('Found connected player entity:', entity_id, connected_player_entities[entity_id]);
+        if (connected_player_entities[entity_id].pose instanceof Array && connected_player_entities[entity_id].pose.length > 3) {
+            debug && console.log('Connected player entity pose:', connected_player_entities[entity_id].pose);
+            const region = Server_Region.fromAbsolute(connected_player_entities[entity_id].pose);
             if (region && region.loaded && region.state?.entities) {
                 ctx.region = region;
                 debug && console.log('Connected player entity region found and loaded:', region.id);
             } else {
-                debug && console.log('Connected player entity region is not loaded or not found for pose:', connectedPlayerEntities[entityId].pose);
+                debug && console.log('Connected player entity region is not loaded or not found for pose:', connected_player_entities[entity_id].pose);
             }
         } else {
-            debug && console.log('Connected player entity pose is not an array:', connectedPlayerEntities[entityId].pose);
+            debug && console.log('Connected player entity pose is not an array:', connected_player_entities[entity_id].pose);
         }
     }
 
-    if (entityId) {
-        if (connectedPlayerEntities[entityId]) {
+    if (entity_id) {
+        if (connected_player_entities[entity_id]) {
             console.log('Player entity will be removed from connected record');
-            delete connectedPlayerEntities[entityId];
+            delete connected_player_entities[entity_id];
         } else {
-            console.log('Player not found in connectedPlayers:', entityId);
+            console.log('Player not found in connectedPlayers:', entity_id);
         }
     } else {
-        console.warn('No entity found in context of', playerId,'(cannot remove from connectedPlayers)');
+        console.warn('No entity found in context of', player_id,'(cannot remove from connectedPlayers)');
     }
 
     if (!ctx.region && ctx.pose) {
-        const region = ServerRegion.fromAbsolute(ctx.pose);
+        const region = Server_Region.fromAbsolute(ctx.pose);
         if (region.existsSync()) {
             ctx.region = region;
         }
     }
-    if (ctx.region&&entityId) {
-        if (!ctx.region?.state?.entities?.[entityId]) {
-            console.warn('Warning: Closing player entity', entityId, 'is not present on region', ctx.region.id, 'before despawn');
+    if (ctx.region&&entity_id) {
+        if (!ctx.region?.state?.entities?.[entity_id]) {
+            console.warn('Warning: Closing player entity', entity_id, 'is not present on region', ctx.region.id, 'before despawn');
         }
         console.log('Sending despawn event to region:', ctx.region.id);
         await ctx.region.add({
             type: 'despawn',
-            id: entityId,
-            player: ctx?.playerId || playerId || playerId,
+            id: entity_id,
+            player: ctx?.player_id || player_id || player_id,
             pose: ctx?.pose || [],
         });
-        if (ctx.region?.state?.entities?.[entityId]) {
-            console.warn('Warning: Closing player entity', entityId, 'is still present on region', ctx.region.id, 'after despawn');
+        if (ctx.region?.state?.entities?.[entity_id]) {
+            console.warn('Warning: Closing player entity', entity_id, 'is still present on region', ctx.region.id, 'after despawn');
         }
     }
 
-    if (!playerId) {
+    if (!player_id) {
         return { type: 'close', success: false, reason: 'Player not found' };
     }
 
-    const ctxList = playerCache.get(playerId);
-    const cached = ctxList ? ctxList.findIndex((c) => c === ctx) : -1;
+    const ctx_list = player_cache.get(player_id);
+    const cached = ctx_list ? ctx_list.findIndex((c) => c === ctx) : -1;
     if (cached !== -1) {
         console.log('Player will be removed from player cache record at index', cached);
-        ctxList.splice(cached, 1);
+        ctx_list.splice(cached, 1);
     } else {
         console.log('Player not found in cache record');
     }
-    const player = await loadPlayer(playerId);
+    const player = await Load_Player(player_id);
     if (!player || !player.id) {
         return { type: 'close', success: false, reason: 'Player not found in database' };
     }
-    const match = (player.entities || []).find((e) => e && e.id === entityId);
-    const entry = { id: entityId, region: ctx?.region?.id, pose: ctx.pose, health: ctx.health, maxHealth: ctx.maxHealth, spawned: 0, despawned: Date.now() };
+    const match = (player.entities || []).find((e) => e && e.id === entity_id);
+    const entry = { id: entity_id, region: ctx?.region?.id, pose: ctx.pose, health: ctx.health, max_health: ctx.max_health, spawned: 0, despawned: Date.now() };
     if (match) {
         Object.assign(match, entry);
     } else if (player.entities) {
@@ -88,7 +87,7 @@ export default async function close(packet, ctx) {
     delete player.pose;
     delete player.spawned;
     player.despawned = Date.now();
-    await savePlayer(player);
+    await Save_Player(player);
     return {
         type: 'close',
         success: true,

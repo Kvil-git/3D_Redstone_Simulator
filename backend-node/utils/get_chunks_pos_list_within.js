@@ -6,7 +6,7 @@
  * @param {number[]} [cmiddle] Optional middle chunk coordinates (if unset the middle of the range is used)
  * @returns {[number, number, number, number][]} List of chunk positions and their cubic distance from the origin
  */
-export function getChunksPosListWithin(corigin, ctarget, cmiddle = undefined) {
+export function Get_Chunks_Pos_List_Within(corigin, ctarget, cmiddle = undefined) {
     const xmin = Math.floor(Math.min(corigin[0], ctarget[0]));
     const ymin = Math.floor(Math.min(corigin[1], ctarget[1]));
     const zmin = Math.floor(Math.min(corigin[2], ctarget[2]));
@@ -49,10 +49,10 @@ export function getChunksPosListWithin(corigin, ctarget, cmiddle = undefined) {
  * @param {number} radius The distance between the origin chunk and the maximum offset to be selected.
  * @returns {[number, number, number, number][]} List of chunk positions and their distance from the center.
  */
-export function getChunksPosListByDistance(corigin, radius) {
+export function Get_Chunks_Pos_List_By_Distance(corigin, radius) {
     const r = radius / 16;
     const [min, max] = [1, -1].map((sign) => corigin.map((v) => v + sign * r));
-    const list = getChunksPosListWithin(min, max);
+    const list = Get_Chunks_Pos_List_Within(min, max);
     const filtered = list.filter((a) => a[3] <= r * r * r);
     if (list.length && !filtered.length) {
         console.warn('Warning: No chunks found within the specified distance');

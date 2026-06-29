@@ -627,12 +627,12 @@ export function replaceProcessOutput(outputFilePath = '') {
               : typeof stdout === 'string'
                   ? stdout
                   : '';
-                let stderr = err?.stderr || err?.output[2];
-                stderr =
-          stderr instanceof Buffer
-              ? stderr.toString('utf-8')
-              : typeof stderr === 'string'
-                  ? stderr
+                let _stderr = err?.stderr || err?.output[2];
+                _stderr =
+          _stderr instanceof Buffer
+              ? _stderr.toString('utf-8')
+              : typeof _stderr === 'string'
+                  ? _stderr
                   : '';
                 if (outputFilePath) {
                     try {

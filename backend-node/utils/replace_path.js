@@ -2,7 +2,7 @@ import path from 'path';
 
 let initialized = false;
 
-export default function replacePath() {
+export default function Replace_Path() {
     if (initialized) {
         return;
     }
@@ -14,7 +14,7 @@ export default function replacePath() {
         path[key] = function (...args) {
             try {
                 const result = value.apply(path, args);
-                // console.log(`./replacePath.js:${14}`, {args, result, key});
+                // console.log(`./Replace_Path.js:${14}`, {args, result, key});
                 if (typeof result === 'string') {
                     return result.replace(/\\/g, '/').replace(/\/\/+/g, '/');
                 }

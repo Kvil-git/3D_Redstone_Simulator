@@ -1,6 +1,6 @@
 
-import { convertBlockListToBlockRecord } from './convertBlockListToBlockRecord.js';
-import { appendStorageArray, clearStorageArray, clearStorageObject, loadStorageArray, loadStorageObject, writeStorageObject } from './primitives/StorageObjectStore.js';
+import { Convert_Block_List_To_Block_Record } from './convert_block_list_to_block_record.js';
+import { Append_Storage_Array, Clear_Storage_Array, Clear_Storage_Object, Load_Storage_Array, Load_Storage_Object, Write_Storage_Object } from './primitives/storage_object_store.js';
 
 
 /**
@@ -9,21 +9,21 @@ import { appendStorageArray, clearStorageArray, clearStorageObject, loadStorageA
  * @param {T | undefined | null} fallback
  * @returns {Promise<T&{id: string}>}
  */
-export async function loadServerChunkState(id = '', fallback = undefined) {
+export async function Load_Server_Chunk_State(id = '', fallback = undefined) {
     if (!id.startsWith('c')) {
         throw new Error(`Invalid chunk id, must start with "c", got ${JSON.stringify(id)}`);
     }
     /** @type {any} */
-    const record = await loadStorageObject('chunks', id, null, fallback);
+    const record = await Load_Storage_Object('chunks', id, null, fallback);
     if (!record.blocks||Object.keys(record.blocks).length===0&&(record.blockList && (typeof record.blockList === 'string' || (typeof record.blockList === 'object' && Array.isArray(record.blockList))))) {
-        record.blocks = convertBlockListToBlockRecord(record.blockList);
+        record.blocks = Convert_Block_List_To_Block_Record(record.blockList);
     }
     // @ts-ignore
     record.id = id;
     if (record.entities||record.inside) {
         delete record.entities;
         delete record.inside;
-        await writeServerChunkState(id, record);
+        await Write_Server_Chunk_State(id, record);
     }
     return record;
 }
@@ -32,11 +32,11 @@ export async function loadServerChunkState(id = '', fallback = undefined) {
  * @param {string} id
  * @returns {Promise<Array>}
  */
-export async function loadServerChunkChanges(id = '') {
+export async function Load_Server_Chunk_Changes(id = '') {
     if (!id.startsWith('c')) {
         throw new Error(`Invalid chunk id, must start with "c", got ${JSON.stringify(id)}`);
     }
-    return await loadStorageArray('chunks', id, null);
+    return await Load_Storage_Array('chunks', id, null);
 }
 
 /**
@@ -44,11 +44,11 @@ export async function loadServerChunkChanges(id = '') {
  * @param {any} state
  * @returns {Promise<number>} Total number of bytes written on file
  */
-export async function writeServerChunkState(id = '', state = {}) {
+export async function Write_Server_Chunk_State(id = '', state = {}) {
     if (!id.startsWith('c')) {
         throw new Error(`Invalid chunk id, must start with "c", got ${JSON.stringify(id)}`);
     }
-    return await writeStorageObject('chunks', id, null, state);
+    return await Write_Storage_Object('chunks', id, null, state);
 }
 
 /**
@@ -56,31 +56,31 @@ export async function writeServerChunkState(id = '', state = {}) {
  * @param {any | any[]} changes
  * @returns {Promise<number>} Total number of changes saved to file
  */
-export async function appendServerChunkChanges(id = '', changes = []) {
+export async function Append_Server_Chunk_Changes(id = '', changes = []) {
     if (!id.startsWith('c')) {
         throw new Error(`Invalid chunk id, must start with "c", got ${JSON.stringify(id)}`);
     }
-    return await appendStorageArray('chunks', id, null, changes);
+    return await Append_Storage_Array('chunks', id, null, changes);
 }
 
 /**
  * @param {string} id
  * @returns {Promise<boolean>} Whether the file existed before the operation.
  */
-export async function clearServerChunkState(id = '') {
+export async function Clear_Server_Chunk_State(id = '') {
     if (!id.startsWith('c')) {
         throw new Error(`Invalid chunk id, must start with "c", got ${JSON.stringify(id)}`);
     }
-    return await clearStorageObject('chunks', id, null);
+    return await Clear_Storage_Object('chunks', id, null);
 }
 
 /**
  * @param {string} id
  * @returns {Promise<boolean>} Whether the file existed before the operation.
  */
-export async function clearServerChunkChanges(id = '') {
+export async function Clear_Server_Chunk_Changes(id = '') {
     if (!id.startsWith('c')) {
         throw new Error(`Invalid chunk id, must start with "c", got ${JSON.stringify(id)}`);
     }
-    return await clearStorageArray('chunks', id, null);
+    return await Clear_Storage_Array('chunks', id, null);
 }

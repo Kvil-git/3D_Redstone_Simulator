@@ -1,9 +1,9 @@
 import { sfs } from '../../utils/sfs.js';
-import { isProcessRunningByPid } from '../isProcessRunningByPid.js';
-import getDateTimeString from '../../utils/getDateTimeString.js';
-const backendPath = './backend';
+import { Is_Process_Running_By_Pid } from '../is_process_running_by_pid.js';
+import Get_Date_Time_String from '../../utils/get_date_time_string.js';
+const backend_path = './backend';
 
-const debugSave = true;
+const debug_save = true;
 const debug = false;
 
 /**
@@ -12,77 +12,77 @@ const debug = false;
  * @param {(t?: any)=>T} [parser] Method used to parse each entry. Also used to infer the type of T.
  * @param {Partial<{maxLoaded: number, writeDelay: number, combineLimit: number, countEntries: boolean, manualSave: boolean, maxPerFile: number, limitState: boolean}>} [storeConfig]
  */
-export async function createStorageClient(
+export async function Create_Storage_Client(
     type = '',
-    parser = (t) => t,
+    _parser = (t) => t,
     storeConfig = {},
 ) {
     const log = debug ? (...args) => console.log([type], ...args) : () => {};
-    /** @type {typeof storeObj} */
-    const cached = createStorageClient[`cached-${type}`];
+    /** @type {typeof store_obj} */
+    const cached = Create_Storage_Client[`cached-${type}`];
     if (cached) {
         return cached;
     }
     /** @type {{id: string, saved: number, created: number, updated: number, state: T, file?: string, snaps: ({t: number} & Record<string, any>)[], update: typeof update}[]} */
-    const entryList = [];
-    const root = `${backendPath}/data/${type}`;
+    const entry_list = [];
+    const root = `${backend_path}/data/${type}`;
     await sfs.mkdir(root, { recursive: true });
-    const metaPath = `${root}/meta.json`;
-    let firstMetadata = false;
-    let lockedMetadata = false;
-    let metaText = '';
+    const meta_path = `${root}/meta.json`;
+    let first_metadata = false;
+    let locked_metadata = false;
+    let meta_text = '';
     let m = undefined;
 
-    let currentTime = 0;
-    let currentFile = '';
-    let currentCount = 0;
+    let current_time = 0;
+    let current_file = '';
+    let current_count = 0;
 
-    let metadataBusy = false;
+    let metadata_busy = false;
 
-    const metadataPromises = [];
+    const metadata_promises = [];
 
-    let operateCount = 0;
+    let operate_count = 0;
 
     /**
    * Returns the metadata object, optionally transforming it with an operate method (if it changes then it is saved to disk).
    * @param {(meta: Record<string, any>) => any} [operate] Optional operate method that receives the current meta data object and can alter its keys to update it.
    * @param {boolean} [checkLock=true] Whether to check if the metadata is locked by another process and throw an exception if it is.
    */
-    const operateMetadata = async (operate, checkLock = true) => {
-        const oid = operateCount++;
+    const Operate_Metadata = async (operate, checkLock = true) => {
+        const oid = operate_count++;
         /** @type {any} */
         let resolve = () => {};
         const promise = new Promise((r) => (resolve = r));
-        metadataPromises.push({ oid, promise });
-        let lastPromise;
-        while (metadataPromises.length) {
-            if (lastPromise === metadataPromises[0].promise) {
+        metadata_promises.push({ oid, promise });
+        let last_promise;
+        while (metadata_promises.length) {
+            if (last_promise === metadata_promises[0].promise) {
                 log(
                     'Operate id',
                     oid,
                     'is removing promise of',
-                    metadataPromises[0].oid,
+                    metadata_promises[0].oid,
                 );
-                metadataPromises.shift();
+                metadata_promises.shift();
             }
-            lastPromise = metadataPromises[0].promise;
-            if (!lastPromise || lastPromise === promise) {
+            last_promise = metadata_promises[0].promise;
+            if (!last_promise || last_promise === promise) {
                 break;
             }
             log(
                 'Operate id',
                 oid,
                 'is waiting',
-                metadataPromises.length - 1,
+                metadata_promises.length - 1,
                 'promises to write to metadata',
             );
-            await lastPromise;
+            await last_promise;
         }
         const finalize = () => {
-            if (metadataPromises[0]?.promise === promise) {
-                metadataPromises.shift();
-                metadataPromises.length &&
-          log('There are', metadataPromises.length, 'promises after', oid);
+            if (metadata_promises[0]?.promise === promise) {
+                metadata_promises.shift();
+                metadata_promises.length &&
+          log('There are', metadata_promises.length, 'promises after', oid);
                 resolve();
                 return;
             }
@@ -90,7 +90,7 @@ export async function createStorageClient(
             throw new Error('First metadata promise does not maatch the current');
         };
 
-        if (metadataBusy) {
+        if (metadata_busy) {
             finalize();
             throw new Error('Metadata operation is busy (incorrect promise handling');
         }
@@ -99,16 +99,16 @@ export async function createStorageClient(
             throw new Error('Metadata operation argument is not a function');
         }
         if (operate) {
-            metadataBusy = true;
+            metadata_busy = true;
         }
         try {
-            metaText = await sfs.readTextFile(metaPath);
-            m = JSON.parse(metaText || '{}');
+            meta_text = await sfs.readTextFile(meta_path);
+            m = JSON.parse(meta_text || '{}');
             if (!m.created) {
                 m.created = Date.now();
             }
-            if (!m.propTypes) {
-                m.propTypes = {};
+            if (!m.prop_types) {
+                m.prop_types = {};
             }
             if (!m.config) {
                 m.config = {};
@@ -118,8 +118,8 @@ export async function createStorageClient(
         m.lock &&
         (m.lock.owner !== process.pid || m.lock.parent !== process.ppid)
             ) {
-                const isRunning = await isProcessRunningByPid(m.lock.owner);
-                if (isRunning) {
+                const is_running = await Is_Process_Running_By_Pid(m.lock.owner);
+                if (is_running) {
                     log('Metadata is locked by another process', m.lock);
 
                     finalize();
@@ -127,20 +127,20 @@ export async function createStorageClient(
                         `Could not operate metadata because it is locked by ${m.lock.owner} (parent: ${m.lock.parent})`,
                     );
                 }
-                const sameUpdateDate = m.lock.created === m.lock.updated;
+                const same_update_date = m.lock.created === m.lock.updated;
                 log(
                     'Metadata is not locked by the process',
                     m.lock.owner,
                     'created at',
                     m.lock.created,
-                    sameUpdateDate ? '' : 'last updated at',
-                    sameUpdateDate ? '' : m.lock.updated,
+                    same_update_date ? '' : 'last updated at',
+                    same_update_date ? '' : m.lock.updated,
                 );
-            } else if (checkLock && !m.lock && firstMetadata) {
+            } else if (checkLock && !m.lock && first_metadata) {
                 log('Metadata is not locked by any process');
             }
             if (!operate) {
-                metadataBusy = false;
+                metadata_busy = false;
 
                 finalize();
                 return m;
@@ -162,20 +162,20 @@ export async function createStorageClient(
                 finalize();
                 throw new Error(`Operation on metadata returned: ${JSON.stringify(r)}`);
             }
-            if (!lockedMetadata && m?.lock?.owner === process.pid) {
-                lockedMetadata = true;
+            if (!locked_metadata && m?.lock?.owner === process.pid) {
+                locked_metadata = true;
                 log('Metadata has been locked by the current process:', process.pid);
-                m.lock.created = getDateTimeString();
+                m.lock.created = Get_Date_Time_String();
                 m.lock.updated = m.lock.created;
             }
             const pretty = JSON.stringify(m, null, '  ');
-            const unchanged = pretty === metaText;
-            if (firstMetadata) {
-                firstMetadata = false;
+            const unchanged = pretty === meta_text;
+            if (first_metadata) {
+                first_metadata = false;
                 if (unchanged) {
                     log('Warning: First metadata operation did not change stored data');
 
-                    metadataBusy = false;
+                    metadata_busy = false;
 
                     finalize();
                     return m;
@@ -184,29 +184,29 @@ export async function createStorageClient(
             } else if (unchanged) {
                 log('Metadata operation did not change stored object data');
 
-                metadataBusy = false;
+                metadata_busy = false;
 
                 finalize();
                 return m;
             }
-            m.lock.updated = getDateTimeString();
-            if (debugSave) {
-                console.log('[storage.js] Saving to', metaPath);
+            m.lock.updated = Get_Date_Time_String();
+            if (debug_save) {
+                console.log('[storage.js] Saving to', meta_path);
             }
-            await sfs.writeFile(metaPath, pretty);
-            metadataBusy = false;
+            await sfs.writeFile(meta_path, pretty);
+            metadata_busy = false;
             finalize();
         } catch (err) {
             log('Failed processing metadata:', err.message);
 
-            metadataBusy = false;
+            metadata_busy = false;
             finalize();
         }
         return m;
     };
 
     // Lock, Update config
-    await operateMetadata((m) => {
+    await Operate_Metadata((m) => {
         log('Started initial operating on', [type], 'metadata:', m);
         m.lock = {
             parent: process.ppid,
@@ -251,15 +251,15 @@ export async function createStorageClient(
     /** @type {Map<string, number>} */
     const dirty = new Map();
 
-    let saveTimeout = null;
+    let save_timeout = null;
 
-    /** @type {Map<string, typeof entryList[number]>} */
+    /** @type {Map<string, typeof entry_list[number]>} */
     const active = new Map();
 
     /** @type {Map<string, string>} */
     const cold = new Map();
 
-    const addActive = (entry, strict = true) => {
+    const Add_Active = (entry, strict = true) => {
         if (!entry?.id || !(entry?.snaps instanceof Array)) {
             throw new Error('Invalid entry');
         }
@@ -270,11 +270,11 @@ export async function createStorageClient(
             return entry;
         }
         active.set(entry.id, entry);
-        entryList.push(entry);
+        entry_list.push(entry);
         return entry;
     };
 
-    const removeActive = (entry, strict = true) => {
+    const Remove_Active = (entry, strict = true) => {
         try {
             if (!entry?.id || !(entry?.snaps instanceof Array)) {
                 throw new Error('Invalid entry');
@@ -283,11 +283,11 @@ export async function createStorageClient(
             if (!match) {
                 throw new Error('Entry not found in active list');
             }
-            const i = entryList.indexOf(match);
+            const i = entry_list.indexOf(match);
             if (i === -1) {
                 throw new Error('Entry found in active list but not entry list');
             }
-            entryList.splice(i, 1);
+            entry_list.splice(i, 1);
             return true;
         } catch (err) {
             if (strict) {
@@ -298,41 +298,41 @@ export async function createStorageClient(
         }
     };
 
-    const saveDirty = async () => {
-        saveTimeout = null;
+    const Save_Dirty = async () => {
+        save_timeout = null;
         const now = Date.now();
-        const toSave = [];
+        const to_save = [];
         dirty.forEach((time, id) => {
             if (now - time < (storeConfig.writeDelay || 1000)) {
                 return;
             }
             dirty.delete(id);
-            let entry = entryList.find((a) => a.id === id);
+            let entry = entry_list.find((a) => a.id === id);
             if (!entry) {
                 entry = active.get(id);
                 log(
-                    'Could not find entry on entryList',
+                    'Could not find entry on entry_list',
                     entry ? 'but found on active set' : 'and neither active set',
                 );
             }
             if (entry) {
-                toSave.push(entry);
+                to_save.push(entry);
                 return;
             }
             log('Could not find entry of id', id, 'to update (it was dirty)');
         });
-        if (toSave.length) {
-            await save(...toSave);
+        if (to_save.length) {
+            await save(...to_save);
         }
     };
 
-    const setDirty = (id, time) => {
+    const Set_Dirty = (id, time) => {
         if (!id || dirty.has(id)) {
             return;
         }
         dirty.set(id, time);
-        if (!storeConfig?.manualSave && !saveTimeout) {
-            saveTimeout = setTimeout(saveDirty, storeConfig.writeDelay || 1000);
+        if (!storeConfig?.manualSave && !save_timeout) {
+            save_timeout = setTimeout(Save_Dirty, storeConfig.writeDelay || 1000);
         }
     };
 
@@ -342,7 +342,7 @@ export async function createStorageClient(
    * @param {boolean} [markDirty=true] Whether or not to add the object to the dirty list to be eventually saved to disk.
    */
     function update(keyValueRecord, markDirty = true) {
-    /** @type {typeof entryList[number]} */ // @ts-ignore
+    /** @type {typeof entry_list[number]} */ // @ts-ignore
         const entry = this;
         if (!(entry.snaps instanceof Array)) {
             throw new Error('Invalid self');
@@ -357,42 +357,42 @@ export async function createStorageClient(
         if (!entry.id) {
             throw new Error('Cannot update object without id');
         }
-        const lastSnap = entry.snaps[entry.snaps.length - 1];
-        const nowRelative = Date.now() - entry.created;
+        const last_snap = entry.snaps[entry.snaps.length - 1];
+        const now_relative = Date.now() - entry.created;
         /** @type {[string, unknown][]} */
         let snap = [];
-        if (lastSnap) {
+        if (last_snap) {
             if (
-                lastSnap.t > entry.saved &&
-        nowRelative - lastSnap.t < storeConfig.combineLimit
+                last_snap.t > entry.saved &&
+        now_relative - last_snap.t < storeConfig.combineLimit
             ) {
                 log(
                     'Combining',
                     entry.id,
                     'update with',
-                    nowRelative - lastSnap.t,
+                    now_relative - last_snap.t,
                     'elapsed',
                 );
             }
-            snap = Object.entries(lastSnap);
+            snap = Object.entries(last_snap);
         } else {
-            snap = [['t', nowRelative]];
+            snap = [['t', now_relative]];
         }
-        const parentKeys = ['id', 'saved', 'state', 'snaps'];
-        const parentsList = parentKeys.flatMap((key) =>
+        const parent_keys = ['id', 'saved', 'state', 'snaps'];
+        const parents_list = parent_keys.flatMap((key) =>
             Object.entries(keyValueRecord).filter(
                 (p) => p[0] === key && p[1] !== undefined,
             ),
         );
-        const keyValues = Object.entries(
-            parentsList.length === parentKeys.length && keyValueRecord.state
+        const key_values = Object.entries(
+            parents_list.length === parent_keys.length && keyValueRecord.state
                 ? keyValueRecord.state
                 : keyValueRecord,
         ).filter((p) => p[1] !== undefined);
         const updates = [];
-        const propTypes = m.propTypes || {};
-        const newPropsType = [];
-        for (const [key, value] of keyValues) {
+        const prop_types = m.prop_types || {};
+        const new_props_type = [];
+        for (const [key, value] of key_values) {
             if (key === 'id' && (!value || value === entry.id)) {
                 continue;
             }
@@ -403,20 +403,20 @@ export async function createStorageClient(
                     )} to ${JSON.stringify(value)}`,
                 );
             }
-            const propType = propTypes[key];
+            const prop_type = prop_types[key];
             if (
-                propType === undefined &&
+                prop_type === undefined &&
         (value === undefined || value === null || key[0] === '_')
             ) {
                 continue;
             }
-            if (propType === undefined) {
+            if (prop_type === undefined) {
                 if (storeConfig.limitState) {
                     throw new Error(
                         `Cannot add property "${key}" to "${type}" on update because strict mode is active`,
                     );
                 }
-                newPropsType.push([
+                new_props_type.push([
                     key,
                     value && typeof value === 'object' && value instanceof Array
                         ? 'array'
@@ -441,30 +441,30 @@ export async function createStorageClient(
             log('Entry not altered (every key value matches)');
             return entry;
         }
-        if (newPropsType.length) {
+        if (new_props_type.length) {
             log(
                 `Object update`,
                 `added`,
-                newPropsType.length,
+                new_props_type.length,
                 `new properties:`,
-                newPropsType.map((a) => a[0]),
+                new_props_type.map((a) => a[0]),
             );
-            operateMetadata((m) => {
-                const propTypes = m.propTypes || (m.propTypes = {});
-                for (const [key, typeDesc] of newPropsType) {
-                    propTypes[key] = typeDesc;
+            Operate_Metadata((m) => {
+                const prop_types = m.prop_types || (m.prop_types = {});
+                for (const [key, typeDesc] of new_props_type) {
+                    prop_types[key] = typeDesc;
                 }
             })
                 .then(() => {
                     log(
                         'Updated metadata with new properties:',
-                        newPropsType.map((a) => a[0]),
+                        new_props_type.map((a) => a[0]),
                     );
                 })
                 .catch((err) => {
                     console.error(
                         'Failed to update metadata with new properties:',
-                        newPropsType.map((a) => a[0]),
+                        new_props_type.map((a) => a[0]),
                         'because of:',
                         err.message,
                     );
@@ -482,63 +482,63 @@ export async function createStorageClient(
             entry.state[key] = value;
         }
         if (markDirty && snap.length > 0) {
-            setDirty(entry.id, nowRelative);
+            Set_Dirty(entry.id, now_relative);
             const ti = snap.findIndex(([k]) => k === 't');
             if (ti === -1) {
-                snap.unshift(['t', nowRelative]);
+                snap.unshift(['t', now_relative]);
             }
             /** @type {any} */
-            const snapObj = Object.fromEntries(snap);
-            entry.snaps.push(snapObj);
+            const snap_obj = Object.fromEntries(snap);
+            entry.snaps.push(snap_obj);
         }
         entry.updated = Date.now() - (entry.created || 0);
         return entry;
     }
-    async function resetFile(reason) {
+    async function Reset_File(reason) {
         if (!reason) {
             return;
         }
         log('Resetting file because of:', reason);
         const now = Date.now();
-        const dateStr = getDateTimeString(now);
-        const yearMonthFolder = `${root}/${dateStr.substring(0, '2000-01'.length)}`;
-        const stat = await sfs.stat(yearMonthFolder);
+        const date_str = Get_Date_Time_String(now);
+        const year_month_folder = `${root}/${date_str.substring(0, '2000-01'.length)}`;
+        const stat = await sfs.stat(year_month_folder);
         if (!stat || !stat.isDirectory()) {
-            log('Creating store year-month folder:', yearMonthFolder);
-            await sfs.mkdir(yearMonthFolder, { recursive: true });
+            log('Creating store year-month folder:', year_month_folder);
+            await sfs.mkdir(year_month_folder, { recursive: true });
         }
-        currentTime = now;
-        currentFile = `${yearMonthFolder}/${dateStr
+        current_time = now;
+        current_file = `${year_month_folder}/${date_str
             .substring('2000-00-'.length, '2000-01-01 00:00:00'.length)
             .replace(/\D/g, '-')}.txt`;
-        currentCount = 0;
-        log('Set store file to', currentFile);
-        const f = await sfs.stat(currentFile);
+        current_count = 0;
+        log('Set store file to', current_file);
+        const f = await sfs.stat(current_file);
         if (f.isFile()) {
-            log('Target file already exists:', currentFile);
+            log('Target file already exists:', current_file);
         } else {
-            if (!currentFile) {
+            if (!current_file) {
                 throw new Error('Invalid current file');
             }
-            if (debugSave) {
-                console.log('[storage.js] Appending to', currentFile);
+            if (debug_save) {
+                console.log('[storage.js] Appending to', current_file);
             }
-            await sfs.appendFile(currentFile, `\n`);
+            await sfs.appendFile(current_file, `\n`);
         }
     }
 
     /**
-   * @param {...(typeof entryList[number] | (typeof entryList[number][]))} args
+   * @param {...(typeof entry_list[number] | (typeof entry_list[number][]))} args
    */
     async function save(...args) {
-        debugSave && console.log('Saving started to', args);
+        debug_save && console.log('Saving started to', args);
         const now = Date.now();
         if (
-            !currentTime ||
-      now - currentTime > 12 * 60 * 60 * 1000 ||
-      (storeConfig.maxPerFile && currentCount > storeConfig.maxPerFile)
+            !current_time ||
+      now - current_time > 12 * 60 * 60 * 1000 ||
+      (storeConfig.maxPerFile && current_count > storeConfig.maxPerFile)
         ) {
-            await resetFile();
+            await Reset_File();
         }
         const nodes = args.flat();
         for (const entry of nodes) {
@@ -551,38 +551,38 @@ export async function createStorageClient(
             }
             entry.saved = now - (entry.created || 0);
             delete entry.file;
-            if (!currentFile) {
+            if (!current_file) {
                 console.log('Initializing current file for', root);
                 const now = Date.now();
-                const dateStr = getDateTimeString(now);
-                const yearMonthFolder = `${root}/${dateStr.substring(
+                const date_str = Get_Date_Time_String(now);
+                const year_month_folder = `${root}/${date_str.substring(
                     0,
                     '2000-01'.length,
                 )}`;
-                currentFile = `${yearMonthFolder}/${dateStr
+                current_file = `${year_month_folder}/${date_str
                     .substring('2000-00-'.length, '2000-01-01 00:00:00'.length)
                     .replace(/\D/g, '-')}.txt`;
             }
-            if (!currentFile) {
+            if (!current_file) {
                 throw new Error('Invalid current file');
             }
-            if (debugSave) {
-                console.log('[storage.js] Appending to', currentFile);
+            if (debug_save) {
+                console.log('[storage.js] Appending to', current_file);
             }
             await sfs.appendFile(
-                currentFile,
+                current_file,
                 `${entry.id}: ${JSON.stringify(entry)}\n`,
             );
-            entry.file = currentFile;
-            currentCount++;
-            if (storeConfig.maxPerFile && currentCount > storeConfig.maxPerFile) {
-                await resetFile();
+            entry.file = current_file;
+            current_count++;
+            if (storeConfig.maxPerFile && current_count > storeConfig.maxPerFile) {
+                await Reset_File();
             }
         }
         return {
             nodes,
-            file: currentFile,
-            count: currentCount,
+            file: current_file,
+            count: current_count,
         };
     }
 
@@ -591,22 +591,22 @@ export async function createStorageClient(
             throw new Error('Invalid context to unload');
         }
         const slice = [];
-        const toSave = [];
+        const to_save = [];
         for (let i = Math.min(count, this.list.length) - 1; i >= 0; i--) {
             const entry = this.list[i];
             slice.push(entry);
         }
         for (const entry of slice) {
-            removeActive(entry, true);
+            Remove_Active(entry, true);
             if (entry.file) {
                 cold.set(entry.id, entry.file);
             }
             if (entry.snaps[entry.snaps.length - 1].t > entry.saved) {
-                toSave.push(entry);
+                to_save.push(entry);
             }
         }
-        if (toSave.length) {
-            await save(...toSave);
+        if (to_save.length) {
+            await save(...to_save);
         }
         return slice;
     }
@@ -617,7 +617,7 @@ export async function createStorageClient(
    * @param {Record<string, any>} query
    * @param {boolean} [strict=false]
    * @param {boolean} [markLoaded=true]
-   * @returns {Promise<typeof entryList>}
+   * @returns {Promise<typeof entry_list>}
    */
     async function load(limit, query, strict = false, markLoaded = true) {
         if (!limit || isNaN(limit)) {
@@ -629,7 +629,7 @@ export async function createStorageClient(
         ) {
             limit = storeConfig.maxLoaded;
         }
-        let yearMonthList = [];
+        let year_month_list = [];
         const format = Object.keys(query).sort().join(',');
         if (
             format === 'id' &&
@@ -642,7 +642,7 @@ export async function createStorageClient(
             const file = cold.get(query.id);
             const path = `${root}/${file}`;
             const text = await sfs.readTextFile(path);
-            const entry = await findDataFileEntryById(query.id, text);
+            const entry = await Find_Data_File_Entry_By_Id(query.id, text);
             if (!entry) {
                 cold.delete(query.id);
                 throw new Error(
@@ -651,44 +651,44 @@ export async function createStorageClient(
             }
             cold.delete(query.id);
             if (markLoaded) {
-                addActive(entry);
+                Add_Active(entry);
             }
             return [entry];
         }
         if (format === 'id' && typeof query.id !== 'object') {
-            if (!yearMonthList.length) {
-                yearMonthList = await getYearMonthList();
+            if (!year_month_list.length) {
+                year_month_list = await Get_Year_Month_List();
             }
-            for (const yearMonth of yearMonthList) {
-                log('Looking for id', query.id, 'in', yearMonth);
-                const ids = await sfs.readTextFile(`${root}/${yearMonth}/ids.txt`);
+            for (const year_month of year_month_list) {
+                log('Looking for id', query.id, 'in', year_month);
+                const ids = await sfs.readTextFile(`${root}/${year_month}/ids.txt`);
                 const i = ids.startsWith(`${query.id}\n`)
                     ? 0
                     : ids.indexOf(`\n${query.id}\n`);
                 if (i === -1) {
                     continue;
                 }
-                const datas = await getDataFileNameList(yearMonth);
+                const datas = await Get_Data_File_Name_List(year_month);
                 for (const file of datas) {
                     log(
                         'Looking for id',
                         query.id,
                         'in',
-                        `./data/${type}/${yearMonth}/${file}`,
+                        `./data/${type}/${year_month}/${file}`,
                     );
-                    const text = await sfs.readTextFile(`${root}/${yearMonth}/${file}`);
+                    const text = await sfs.readTextFile(`${root}/${year_month}/${file}`);
                     if (!text || text.length < query.id.length) {
                         continue;
                     }
                     if (!file.endsWith('.txt')) {
                         throw new Error(`File "${file}" is not a text file`);
                     }
-                    const entry = await findDataFileEntryById(query.id, text);
+                    const entry = await Find_Data_File_Entry_By_Id(query.id, text);
                     if (!entry) {
                         continue;
                     }
                     if (markLoaded) {
-                        addActive(entry);
+                        Add_Active(entry);
                     }
                     return [entry];
                 }
@@ -698,11 +698,11 @@ export async function createStorageClient(
             }
             return [];
         }
-        const isFetched = false;
+        const is_fetched = false;
         let c = 0;
         const list = [];
-        yearMonthList = await getYearMonthList();
-        let dataFileNameList = [];
+        year_month_list = await Get_Year_Month_List();
+        let data_file_name_list = [];
         let entries = [...this.list].reverse();
         const set = new Set();
         while (c < limit) {
@@ -737,28 +737,28 @@ export async function createStorageClient(
                 ) {
                     set.add(state.id);
                     list.push(state);
-                    if (isFetched && markLoaded) {
-                        addActive(entry);
+                    if (is_fetched && markLoaded) {
+                        Add_Active(entry);
                     }
                     c++;
                 }
                 continue;
             }
-            if (!dataFileNameList.length) {
-                const yearMonth = yearMonthList.shift();
-                if (!yearMonth) {
+            if (!data_file_name_list.length) {
+                const year_month = year_month_list.shift();
+                if (!year_month) {
                     break;
                 }
-                const names = await getDataFileNameList(yearMonth);
-                dataFileNameList = names.map((f) => `${yearMonth}/${f}`);
+                const names = await Get_Data_File_Name_List(year_month);
+                data_file_name_list = names.map((f) => `${year_month}/${f}`);
                 continue;
             }
-            const file = dataFileNameList.shift();
+            const file = data_file_name_list.shift();
             if (!file) {
                 break;
             }
             const text = await sfs.readTextFile(`${root}/${file}`);
-            entries = await getDataFileEntries(text, file);
+            entries = await Get_Data_File_Entries(text, file);
         }
         if (strict && !list.length) {
             throw new Error(
@@ -790,15 +790,15 @@ export async function createStorageClient(
         const any = !state || typeof state !== 'object' ? {} : state;
 
         /** @type {Record<string, string>} */
-        const propTypes = m.propTypes || {};
-        const newPropsType = [];
-        const keys = new Set([...Object.keys(any), ...Object.keys(propTypes)]);
+        const prop_types = m.prop_types || {};
+        const new_props_type = [];
+        const keys = new Set([...Object.keys(any), ...Object.keys(prop_types)]);
 
         for (const key of keys) {
             const value = any[key];
-            const propType = propTypes[key];
+            const prop_type = prop_types[key];
             if (
-                propType !== undefined ||
+                prop_type !== undefined ||
         value === undefined ||
         value === null ||
         key[0] === '_'
@@ -810,7 +810,7 @@ export async function createStorageClient(
                     `Cannot add property "${key}" to "${type}" on create because strict mode is active`,
                 );
             }
-            newPropsType.push([
+            new_props_type.push([
                 key,
                 value && typeof value === 'object' && value instanceof Array
                     ? 'array'
@@ -820,32 +820,32 @@ export async function createStorageClient(
 
         for (const key of keys) {
             const value = any[key];
-            const propType = propTypes[key];
-            if (value === undefined && expandUndef && propType) {
+            const prop_type = prop_types[key];
+            if (value === undefined && expandUndef && prop_type) {
                 any[key] = {
                     string: '',
                     number: 0,
                     boolean: false,
                     array: [],
                     object: {},
-                }[propType];
+                }[prop_type];
             }
             if (typeof value === 'function') {
                 log(`Unexpected function as value for state property "${key}"`, value);
             }
         }
-        const { prevId } = await operateMetadata((m) => {
-            if (newPropsType.length) {
+        const { prevId } = await Operate_Metadata((m) => {
+            if (new_props_type.length) {
                 log(
                     `Object create`,
                     `added`,
-                    newPropsType.length,
+                    new_props_type.length,
                     `new properties:`,
-                    newPropsType.map((a) => a[0]),
+                    new_props_type.map((a) => a[0]),
                 );
-                const propTypes = m.propTypes || (m.propTypes = {});
-                for (const [key, typeDesc] of newPropsType) {
-                    propTypes[key] = typeDesc;
+                const prop_types = m.prop_types || (m.prop_types = {});
+                for (const [key, typeDesc] of new_props_type) {
+                    prop_types[key] = typeDesc;
                 }
             }
             if (typeof m.count === 'number') {
@@ -856,18 +856,18 @@ export async function createStorageClient(
             } else {
                 const num = m.nextNum || 0;
                 m.nextNum = num + 1;
-                const numStr = num.toString();
-                if (m.prevId && numStr.length > m.prevId.length - 2) {
+                const num_str = num.toString();
+                if (m.prevId && num_str.length > m.prevId.length - 2) {
                     m.prevId = `${m.prevId.replace(/\d/g, '0')}0`;
                 }
-                m.prevId = `${type[0].toLowerCase()}-${numStr.padStart(
+                m.prevId = `${type[0].toLowerCase()}-${num_str.padStart(
                     (m.prevId?.length || 5) - 2,
                     '0',
                 )}`;
             }
         });
         if (markDirty && !dirty.has(prevId)) {
-            setDirty(prevId, Date.now());
+            Set_Dirty(prevId, Date.now());
         }
         const entry = {
             id: prevId,
@@ -886,18 +886,18 @@ export async function createStorageClient(
             delete entry.state.id;
         }
         if (includeActive) {
-            addActive(entry);
+            Add_Active(entry);
         }
         return entry;
     }
-    async function getYearMonthList() {
+    async function Get_Year_Month_List() {
         const nodes = await sfs.readdir(root);
         return nodes
             .filter((f) => f.length === '2000-01'.length && /^\d{4}-\d{2}$/.test(f))
             .sort()
             .reverse();
     }
-    async function getDataFileEntries(text, file = '') {
+    async function Get_Data_File_Entries(text, file = '') {
         return text
             .split('\n')
             .reverse()
@@ -934,7 +934,7 @@ export async function createStorageClient(
                 }
             });
     }
-    async function findDataFileEntryById(id, text) {
+    async function Find_Data_File_Entry_By_Id(id, text) {
         const i = text.startsWith(`${id}: {`) ? 0 : text.indexOf(`\n${id}: {`);
         if (i === -1) {
             return;
@@ -950,8 +950,8 @@ export async function createStorageClient(
         }
         return obj;
     }
-    async function getDataFileNameList(yearMonth) {
-        const nodes = await sfs.readdir(`${root}/${yearMonth}`);
+    async function Get_Data_File_Name_List(year_month) {
+        const nodes = await sfs.readdir(`${root}/${year_month}`);
         return nodes
             .filter(
                 (f) =>
@@ -962,10 +962,10 @@ export async function createStorageClient(
             .sort()
             .reverse();
     }
-    const storeObj = {
-        metadata: operateMetadata,
+    const store_obj = {
+        metadata: Operate_Metadata,
         root,
-        list: entryList,
+        list: entry_list,
         load,
         unload,
         create,
@@ -974,5 +974,5 @@ export async function createStorageClient(
             return this;
         },
     };
-    return storeObj;
+    return store_obj;
 }

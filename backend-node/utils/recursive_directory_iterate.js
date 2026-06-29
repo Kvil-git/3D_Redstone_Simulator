@@ -13,7 +13,7 @@ const debug = false;
  * @param {number} [depth]
  * @returns {Promise<{path: string, depth: number, stat: fs.Stats}[]>}
  */
-export default async function recursiveDirectoryIterate(
+export default async function Recursive_Directory_Iterate(
     target,
     filter = () => true,
     array = [],
@@ -60,7 +60,7 @@ export default async function recursiveDirectoryIterate(
         const nodes = await fs.promises.readdir(target);
         for (const name of nodes) {
             const next = `${normalized}/${name}`;
-            await recursiveDirectoryIterate(next, filter, array, maxDepth, depth + 1);
+            await Recursive_Directory_Iterate(next, filter, array, maxDepth, depth + 1);
         }
     } catch (err) {
         debug && console.log('[D]', 'Recursive directory error', err);

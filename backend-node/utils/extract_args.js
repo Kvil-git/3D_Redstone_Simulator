@@ -6,7 +6,7 @@
  * @param {string[]} argv - Optional list of arguments to search in and remove from (with the splice method).
  * @returns {string[]} - Sequential arguments from the match, or an empty array if not found.
  */
-export function extractArgs(name, offset = 0, argv = []) {
+export function Extract_Args(name, offset = 0, argv = []) {
     if (!argv || !argv?.length) {
         argv = process.argv;
     }

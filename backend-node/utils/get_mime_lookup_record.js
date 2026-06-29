@@ -1,4 +1,4 @@
-export default function getMimeLookupRecord() {
+export default function Get_Mime_Lookup_Record() {
     return {
         aac: 'audio/aac',
         abw: 'application/x-abiword',

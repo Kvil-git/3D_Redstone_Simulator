@@ -1,11 +1,11 @@
 import child_process from 'node:child_process';
 import { sfs } from '../utils/sfs.js';
 
-const sshPrivateKeyPath = 'C:/Users/user/.ssh/id_ed25519';
-const s = await sfs.stat(sshPrivateKeyPath);
+const ssh_private_key_path = 'C:/Users/user/.ssh/id_ed25519';
+const s = await sfs.stat(ssh_private_key_path);
 
 if (s.size) {
-    const child = child_process.spawn('ssh', ['-i', sshPrivateKeyPath, '-p', '8197', 'backend@camisadoavesso.com.br', '-tt'], {
+    const child = child_process.spawn('ssh', ['-i', ssh_private_key_path, '-p', '8197', 'backend@camisadoavesso.com.br', '-tt'], {
         shell: true,
         stdio: ['pipe', 'pipe', 'pipe'],
     });
@@ -36,28 +36,28 @@ if (s.size) {
     child.on('exit', (code) => {
         console.log(`Child process exited with code ${code}`);
     });
-    async function sendCommand(child, command) {
+    async function Send_Command(child, command) {
         return new Promise((resolve, reject) => {
             try {
                 const output = [];
 
                 // Handler to collect data from stdout.
-                const onError = (error) => {reject(error);
+                const On_Error = (error) => {reject(error);
                     if (child.stdout) {
-                        child.stdout.off('data', onData);
-                        child.stdout.off('error', onError);
+                        child.stdout.off('data', On_Data);
+                        child.stdout.off('error', On_Error);
                     } else {
                         console.log('child.stdout undefined');
                     }};
-                const onData = (data) => {
+                const On_Data = (data) => {
                     try {
                         output.push(data);
                         // Check if the last two characters are ":~$"
                         if (output.toString().trim().endsWith(':~$')) {
                             // Remove the listener once the condition is met.
                             if (child.stdout) {
-                                child.stdout.off('data', onData);
-                                child.stdout.off('error', onError);
+                                child.stdout.off('data', On_Data);
+                                child.stdout.off('error', On_Error);
                             } else {
                                 console.log('child.stdout undefined');
                             }
@@ -70,8 +70,8 @@ if (s.size) {
 
                 // Listen on stdout for the prompt.
                 if (child.stdout) {
-                    child.stdout.on('data', onData);
-                    child.stdout.on('error', onError);
+                    child.stdout.on('data', On_Data);
+                    child.stdout.on('error', On_Error);
                 } else {
                     reject(new Error('child.stdout undefined'));
                 }
@@ -88,6 +88,6 @@ if (s.size) {
         });
     }
     await new Promise(resolve => setTimeout(resolve, 100));
-    console.log(JSON.stringify(await sendCommand('ls')));
+    console.log(JSON.stringify(await Send_Command('ls')));
 }
 

@@ -1,4 +1,4 @@
-export function convertBlockListToBlockRecord(blockList) {
+export function Convert_Block_List_To_Block_Record(blockList) {
     const list = [];
 
     if (typeof blockList === 'string') {
@@ -10,7 +10,7 @@ export function convertBlockListToBlockRecord(blockList) {
                 continue;
             }
         }
-        return convertBlockListToBlockRecord(list);
+        return Convert_Block_List_To_Block_Record(list);
     }
     if (blockList && typeof blockList === 'object' && Array.isArray(blockList)) {
         for (let i = 0; i < blockList.length; i++) {
@@ -62,7 +62,7 @@ export function convertBlockListToBlockRecord(blockList) {
             throw new TypeError(`Invalid block list entry: ${JSON.stringify(entry)}`);
         }
         if (entry[3] <= 0) {continue;}
-        const [x, y, z, id] = entry;
+        const [x, y, z] = entry;
         if (!blocks[x]) {
             blocks[x] = {};
         }

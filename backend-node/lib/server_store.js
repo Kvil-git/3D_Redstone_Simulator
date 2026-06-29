@@ -1,7 +1,7 @@
 // filepath: /home/backend/dev/3D-Redstone-Simulator/backend/lib/ServerStore.js
 
-export function createServerStore(options = {}) {
-    let saveTimer;
+export function Create_Server_Store(options = {}) {
+    let save_timer;
 
     const {
         loadState,
@@ -12,7 +12,7 @@ export function createServerStore(options = {}) {
         applyEvent,
         unserializeState, // (state, instance) => state
         serializeState, // (state, instance) => void
-        sampleState,
+        sample_state,
         saved_event_limit = 64,
         unsaved_event_limit = 128,
         unsaved_time_limit = 500,
@@ -41,7 +41,7 @@ export function createServerStore(options = {}) {
                 loading[1] = resolve; loading[2] = reject;
             });
             try {
-                instance.state = await loadState(instance.id, sampleState);
+                instance.state = await loadState(instance.id, sample_state);
                 if (instance.state && instance.state.id && instance.state.id !== instance.id) {
                     throw new Error(`${typeName} id mismatch, file id ${JSON.stringify(instance.state.id)} vs requested id ${JSON.stringify(instance.id)}`);
                 }
@@ -58,20 +58,20 @@ export function createServerStore(options = {}) {
                         console.error('unserializeState failed for', instance.id, err);
                     }
                 }
-                // ensure sampleState uniqueness semantics when provided
-                const isEmpty = instance.state === sampleState;
-                if (isEmpty && sampleState) {
+                // ensure sample_state uniqueness semantics when provided
+                const is_empty = instance.state === sample_state;
+                if (is_empty && sample_state) {
                     // make a fresh copy so mutations do not affect original sample
                     try {
-                        console.log(`${typeName} ${instance.id} loaded empty state, using sampleState`);
-                        instance.state = JSON.parse(JSON.stringify(sampleState));
+                        console.log(`${typeName} ${instance.id} loaded empty state, using sample_state`);
+                        instance.state = JSON.parse(JSON.stringify(sample_state));
                         if (instance.state && instance.state.id !== undefined && instance.id) {
                             instance.state.id = instance.id;
                         }
-                    } catch (_) { /* sampleState is already empty */ }
+                    } catch (_) { /* sample_state is already empty */ }
                 }
                 const changes = await loadChanges(instance.id);
-                if (isEmpty && changes && changes.length) {
+                if (is_empty && changes && changes.length) {
                     console.log(`Loaded ${typeName} ${instance.id} with ${changes.length} changes, but no state found.`);
                 }
                 if (applyEvent && typeof applyEvent === 'function') {
@@ -111,8 +111,8 @@ export function createServerStore(options = {}) {
             instance.unsaved.push(event);
             if (immediate || (unsaved_event_limit && this.unsaved && this.state && this.eventCount + this.unsaved.length > unsaved_event_limit)) {
                 await this.flush(instance);
-            } else if (!saveTimer) {
-                saveTimer = setTimeout(this.flush.bind(null, instance), unsaved_time_limit);
+            } else if (!save_timer) {
+                save_timer = setTimeout(this.flush.bind(null, instance), unsaved_time_limit);
             }
             return event;
         },
@@ -132,9 +132,9 @@ export function createServerStore(options = {}) {
             instance.flushing = true;
             instance.flushPromise = (async () => {
                 try {
-                    if (saveTimer) {
-                        clearTimeout(saveTimer);
-                        saveTimer = null;
+                    if (save_timer) {
+                        clearTimeout(save_timer);
+                        save_timer = null;
                     }
                     if (!instance.loaded) {
                         await this.load(instance);
@@ -148,11 +148,11 @@ export function createServerStore(options = {}) {
                             'events',
                         );
                         // clone state before serializing
-                        const stateClone = JSON.parse(JSON.stringify(instance.state || {}));
+                        const state_clone = JSON.parse(JSON.stringify(instance.state || {}));
                         if (serializeState) {
-                            try { serializeState(stateClone, instance); } catch (err) { console.error('serializeState failed for', instance.id, err); }
+                            try { serializeState(state_clone, instance); } catch (err) { console.error('serializeState failed for', instance.id, err); }
                         }
-                        stateClone.fileSize = await writeState(instance.id, stateClone);
+                        state_clone.fileSize = await writeState(instance.id, state_clone);
                         instance.unsaved = [];
                         instance.eventCount = 0;
                         await clearChanges(instance.id);

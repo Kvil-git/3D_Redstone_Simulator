@@ -8,11 +8,11 @@
  * // Core player and entity data
  * @property {Player} [player] - Current player data object
  * @property {Entity} [entity] - Current entity data object
- * @property {ServerRegion} [region] - Current region instance
- * @property {ServerChunk} [chunk] - Current chunk instance
+ * @property {Server_Region} [region] - Current region instance
+ * @property {Server_Chunk} [chunk] - Current chunk instance
  *
  * // Authentication and session data
- * @property {string} [playerId] - Player's primary login code
+ * @property {string} [player_id] - Player's primary login code
  * @property {string} [cookieId] - Browser cookie identifier for persistence
  * @property {string} [pid] - Player ID shorthand reference
  *
@@ -59,7 +59,7 @@
  * @property {string} entity - Associated entity ID
  * @property {string} region - Current region ID
  * @property {number} health - Current health points
- * @property {number} maxHealth - Maximum health points
+ * @property {number} max_health - Maximum health points
  * @property {number} lastLogin - Last login timestamp
  * @property {number} spawned - Spawn timestamp
  * @property {number} despawned - Despawn timestamp
@@ -73,13 +73,13 @@
  * @property {string} name - Entity display name
  * @property {number[]} pose - Entity position and rotation [x, y, z, rx, ry, rz]
  * @property {number} health - Current health points
- * @property {number} maxHealth - Maximum health points
+ * @property {number} max_health - Maximum health points
  * @property {number} spawned - Spawn timestamp
  */
 
 /**
  * Server region instance
- * @typedef {Object} ServerRegion
+ * @typedef {Object} Server_Region
  * @property {string} id - Region identifier
  * @property {number} rx - Region X coordinate
  * @property {number} ry - Region Y coordinate
@@ -96,7 +96,7 @@
 
 /**
  * Server chunk instance
- * @typedef {Object} ServerChunk
+ * @typedef {Object} Server_Chunk
  * @property {string} id - Chunk identifier
  * @property {number} cx - Chunk X coordinate
  * @property {number} cy - Chunk Y coordinate

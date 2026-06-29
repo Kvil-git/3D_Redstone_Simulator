@@ -1,7 +1,7 @@
-import { connectedPlayerEntities, ServerRegion } from '../../lib/ServerRegion.js';
+import { Server_Region } from '../../lib/server_region.js';
 
 // helper to check if an entity is present in the record by key
-const hasEntityInRegion = (entities, id) => {
+const Has_Entity_In_Region = (entities, id) => {
     return Boolean(entities[id] || entities['e' + id]);
 };
 
@@ -20,7 +20,7 @@ export async function move(payload, ctx) {
             throw new Error(`Invalid pose value at index ${i}: ${p}`);
         }
     });
-    const reg = ServerRegion.fromAbsolute(payload.pose);
+    const reg = Server_Region.fromAbsolute(payload.pose);
     const evts = [];
     if (!ctx.region) {
         console.log(`Entity ${ctx.entity.id} moving to region ${reg.id} at pose ${payload.pose.join(', ')}`);
@@ -31,7 +31,7 @@ export async function move(payload, ctx) {
             player: ctx.player.id,
             pose: payload.pose,
         }));
-        if (hasEntityInRegion(ctx.region.state.entities, ctx.entity.id)) {
+        if (Has_Entity_In_Region(ctx.region.state.entities, ctx.entity.id)) {
             console.warn(`Warning: Entity ${ctx.entity.id} still present in region ${ctx.region.id} after leave event`);
         }
     } else if (ctx.region.id !== reg.id) {
@@ -39,7 +39,7 @@ export async function move(payload, ctx) {
         if (!ctx.region.loaded) {
             await ctx.region.load();
         }
-        if (!hasEntityInRegion(ctx.region.state.entities, ctx.entity.id)) {
+        if (!Has_Entity_In_Region(ctx.region.state.entities, ctx.entity.id)) {
             console.warn(`Warning: Entity ${ctx.entity.id} not present in region ${ctx.region.id} before leave event`);
         }
         evts.push(await ctx.region.add({
@@ -48,14 +48,14 @@ export async function move(payload, ctx) {
             player: ctx.player.id,
             pose: payload.pose,
         }));
-        if (hasEntityInRegion(ctx.region.state.entities, ctx.entity.id)) {
+        if (Has_Entity_In_Region(ctx.region.state.entities, ctx.entity.id)) {
             console.warn(`Warning: Entity ${ctx.entity.id} still present in region ${ctx.region.id} after leave event`);
         }
         ctx.region = reg;
         if (!ctx.region.loaded) {
             await ctx.region.load();
         }
-        if (hasEntityInRegion(ctx.region.state.entities, ctx.entity.id)) {
+        if (Has_Entity_In_Region(ctx.region.state.entities, ctx.entity.id)) {
             console.warn(`Warning: Entity ${ctx.entity.id} already present in target region ${ctx.region.id} before enter event`);
         }
         evts.push(await ctx.region.add({
@@ -64,7 +64,7 @@ export async function move(payload, ctx) {
             player: ctx.player.id,
             pose: payload.pose,
         }));
-        if (!hasEntityInRegion(ctx.region.state.entities, ctx.entity.id)) {
+        if (!Has_Entity_In_Region(ctx.region.state.entities, ctx.entity.id)) {
             console.warn(`Warning: Entity ${ctx.entity.id} not present in target region ${ctx.region.id} after enter event`);
         }
     } else {

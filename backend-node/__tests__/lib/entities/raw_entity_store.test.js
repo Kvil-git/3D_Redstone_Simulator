@@ -15,8 +15,8 @@ afterAll(() => {
     fs.rmSync(tempDir, { recursive: true, force: true });
 });
 
-jest.unstable_mockModule('../../../utils/getProjectFolderPath.js', () => ({
-    getProjectFolderPath: jest.fn((...parts) => {
+jest.unstable_mockModule('../../../utils/get_project_folder_path.js', () => ({
+    Get_Project_Folder_Path: jest.fn((...parts) => {
         if (parts.length > 0) {return path.join(tempDir, ...parts);}
         return tempDir;
     }),
@@ -25,32 +25,32 @@ jest.unstable_mockModule('../../../utils/getProjectFolderPath.js', () => ({
 let mod;
 
 beforeAll(async () => {
-    mod = await import('../../../lib/entities/rawEntityStore.js');
+    mod = await import('../../../lib/entities/raw_entity_store.js');
 });
 
-describe('createNewEntityId', () => {
+describe('Create_New_Entity_Id', () => {
     it('should generate a unique entity id', async () => {
         const entity = { pose: [0, 2, 0] };
-        const id = await mod.createNewEntityId(entity);
+        const id = await mod.Create_New_Entity_Id(entity);
         expect(typeof id).toBe('string');
         expect(id.length).toBeGreaterThanOrEqual(5);
         expect(entity.section).toBeDefined();
     });
 });
 
-describe('appendRawEntityMeta and loadRawEntityMeta', () => {
+describe('Append_Raw_Entity_Meta and Load_Raw_Entity_Meta', () => {
     it('should append and load entity metadata', async () => {
         const meta = { id: 'e00000-test', section: '000', created: Date.now(), type: 'test', pose: [0, 0, 0] };
-        const count = await mod.appendRawEntityMeta(meta);
+        const count = await mod.Append_Raw_Entity_Meta(meta);
         expect(count).toBeGreaterThanOrEqual(1);
 
-        const loaded = await mod.loadRawEntityMeta({ section: '000' });
+        const loaded = await mod.Load_Raw_Entity_Meta({ section: '000' });
         expect(loaded.entities).toBeGreaterThanOrEqual(1);
         expect(loaded['e00000-test']).toBeDefined();
     });
 });
 
-describe('saveRawEntityData and loadRawEntityData', () => {
+describe('Save_Raw_Entity_Data and Load_Raw_Entity_Data', () => {
     it('should save and load entity data', async () => {
         const entity = {
             id: 'e00000-test',
@@ -59,20 +59,20 @@ describe('saveRawEntityData and loadRawEntityData', () => {
             pose: [0, 0, 0],
             created: Date.now(),
         };
-        await mod.saveRawEntityData(entity);
-        const result = await mod.loadRawEntityData(entity.id);
+        await mod.Save_Raw_Entity_Data(entity);
+        const result = await mod.Load_Raw_Entity_Data(entity.id);
         expect(result).toBeDefined();
         expect(result.state.id).toBe('e00000-test');
         expect(result.state.pose).toEqual([0, 0, 0]);
     });
 
     it('should return null for missing entity', async () => {
-        const result = await mod.loadRawEntityData('e99999-nonexistent');
+        const result = await mod.Load_Raw_Entity_Data('e99999-nonexistent');
         expect(result).toBeNull();
     });
 });
 
-describe('appendRawEntityData', () => {
+describe('Append_Raw_Entity_Data', () => {
     it('should append events to entity data', async () => {
         const entity = {
             id: 'e00000-test2',
@@ -81,17 +81,17 @@ describe('appendRawEntityData', () => {
             pose: [0, 0, 0],
             created: Date.now(),
         };
-        await mod.saveRawEntityData(entity);
+        await mod.Save_Raw_Entity_Data(entity);
 
-        const count = await mod.appendRawEntityData(entity, [{ key: 'pose', value: [1, 2, 3], time: Date.now() }]);
+        const count = await mod.Append_Raw_Entity_Data(entity, [{ key: 'pose', value: [1, 2, 3], time: Date.now() }]);
         expect(count).toBeGreaterThanOrEqual(1);
 
-        const result = await mod.loadRawEntityData(entity.id);
+        const result = await mod.Load_Raw_Entity_Data(entity.id);
         expect(result.state.pose).toEqual([1, 2, 3]);
     });
 });
 
-describe('removeRawEntityData', () => {
+describe('Remove_Raw_Entity_Data', () => {
     it('should remove entity data', async () => {
         const entity = {
             id: 'e00000-temp',
@@ -100,11 +100,11 @@ describe('removeRawEntityData', () => {
             pose: [0, 0, 0],
             created: Date.now(),
         };
-        await mod.saveRawEntityData(entity);
-        const existed = await mod.removeRawEntityData(entity);
+        await mod.Save_Raw_Entity_Data(entity);
+        const existed = await mod.Remove_Raw_Entity_Data(entity);
         expect(existed).toBe(true);
 
-        const result = await mod.loadRawEntityData(entity.id);
+        const result = await mod.Load_Raw_Entity_Data(entity.id);
         expect(result).toBeNull();
     });
 });

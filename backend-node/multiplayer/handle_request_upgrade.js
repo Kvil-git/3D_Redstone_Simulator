@@ -1,16 +1,13 @@
 import fs from 'fs';
-import http from 'http';
-import stream from 'stream';
-import buffer from 'buffer';
 import crypto from 'node:crypto';
 import { index as index2 } from './packets/index.js';
-import getDateTimeString from '../utils/getDateTimeString.js';
+import Get_Date_Time_String from '../utils/get_date_time_string.js';
 import path from 'node:path';
-import { getProjectFolderPath } from '../utils/getProjectFolderPath.js';
+import { Get_Project_Folder_Path } from '../utils/get_project_folder_path.js';
 
 const debug = false;
-const writePacketLog = false;
-writePacketLog && fs.writeFileSync('packet.log', '', 'utf8');
+const write_packet_log = false;
+write_packet_log && fs.writeFileSync('packet.log', '', 'utf8');
 async function index(input, ctx, count, pings) {
     if (typeof input !== 'object' || input === null) {
         console.log('Invalid input to index:', input);
@@ -26,63 +23,60 @@ async function index(input, ctx, count, pings) {
         keys.unshift('type');
         return keys.map((k) => `${k}=${JSON.stringify(o[k])}`).join('\t');
     });
-    writePacketLog && fs.appendFileSync('packet.log', count + ' < ' + a + '\n', 'utf8');
-    writePacketLog && fs.appendFileSync('packet.log', count + ' > ' + b + '\n', 'utf8');
+    write_packet_log && fs.appendFileSync('packet.log', count + ' < ' + a + '\n', 'utf8');
+    write_packet_log && fs.appendFileSync('packet.log', count + ' > ' + b + '\n', 'utf8');
     return output;
 }
 
 
 // Generate the Sec-WebSocket-Accept key
-function generateAcceptKey(key) {
-    const magicString = '258EAFA5-E914-47DA-95CA-C5B5DA8F6B11';
+function Generate_Accept_Key(key) {
+    const magic_string = '258EAFA5-E914-47DA-95CA-C5B5DA8F6B11';
     return crypto
         .createHash('sha1')
-        .update(key + magicString)
+        .update(key + magic_string)
         .digest('base64');
 }
-const pingFrame = Buffer.from([0b10001001, 0x00]); // FIN + Ping opcode, no payload
+let autoload_count = 0;
+const autoload_delay = 100;
+let autoload_tmr;
+let context_list = [];
+const autoload_data = {};
+async function Autoload_Tick() {
 
-let autoloadCount = 0;
-const autoloadDelay = 100;
-let autoloadTmr;
-let contextList = [];
-const autoloadData = {};
-async function autoloadTick() {
-
-    autoloadCount++;
+    autoload_count++;
     const targets = ['frontend/autoload.js'];
     let changed = false;
     for (const target of targets) {
         const stat = await fs.promises.stat(target);
-        const mtime = getDateTimeString((Math.floor(stat.mtime.getTime() / 1000)) * 1000);
+        const mtime = Get_Date_Time_String((Math.floor(stat.mtime.getTime() / 1000)) * 1000);
         const etag = `${target}|${mtime}|${stat.size}`;
-        if (!autoloadData[target]) {
-            autoloadData[target] = {};
+        if (!autoload_data[target]) {
+            autoload_data[target] = {};
         }
-        if (autoloadData[target] && autoloadData[target].etag === etag) {
-            autoloadData[target].changed = false;
+        if (autoload_data[target] && autoload_data[target].etag === etag) {
+            autoload_data[target].changed = false;
             continue;
         }
-        autoloadData[target].etag = etag;
-        autoloadData[target].changed = true;
-        autoloadData[target].mtime = mtime;
-        autoloadData[target].text = await fs.promises.readFile(target, 'utf-8');
+        autoload_data[target].etag = etag;
+        autoload_data[target].changed = true;
+        autoload_data[target].mtime = mtime;
+        autoload_data[target].text = await fs.promises.readFile(target, 'utf-8');
         changed = true;
     }
     const now = Math.floor(new Date().getTime() / 1000);
-    if (!autoloadData.time) {
-        autoloadData.time = now;
+    if (!autoload_data.time) {
+        autoload_data.time = now;
         changed = true;
     }
     if (!changed) {
         return;
     }
-    autoloadData.time = now;
-    const delta = now - autoloadData.time;
-    const all = targets.map(target => [target, autoloadData[target].text, autoloadData[target].changed]);
+    autoload_data.time = now;
+    const all = targets.map(target => [target, autoload_data[target].text, autoload_data[target].changed]);
     const data = Object.fromEntries(all);
-    const etag = all.map(a => autoloadData[a[0]].etag).join(',');
-    for (const context of contextList) {
+    const etag = all.map(a => autoload_data[a[0]].etag).join(',');
+    for (const context of context_list) {
         if (!context.autoloadStart) {
             context.autoloadStart = now;
         }
@@ -100,16 +94,16 @@ async function autoloadTick() {
             etag,
         });
     }
-    if (autoloadCount > 20) {
-        autoloadCount = 0;
-        clearInterval(autoloadTmr);
-        autoloadTmr = null;
-        if (!contextList.length) {
+    if (autoload_count > 20) {
+        autoload_count = 0;
+        clearInterval(autoload_tmr);
+        autoload_tmr = null;
+        if (!context_list.length) {
             return;
         }
-        if (!autoloadTmr) {
+        if (!autoload_tmr) {
             console.log('Restarting autoload timer');
-            autoloadTmr = setInterval(autoloadTick, 500);
+            autoload_tmr = setInterval(Autoload_Tick, 500);
         }
     }
 }
@@ -121,24 +115,24 @@ async function autoloadTick() {
  * @param {(err: Error | Event | string | boolean | any[]) => void} error
  * @returns {Promise<void>}
  */
-export async function handleRequestUpgrade(req, socket, head, error) {
-    if (!autoloadTmr) {
-        autoloadTmr = setInterval(autoloadTick, autoloadDelay);
+export async function Handle_Request_Upgrade(req, socket, head, error) {
+    if (!autoload_tmr) {
+        autoload_tmr = setInterval(Autoload_Tick, autoload_delay);
     }
-    let watchDog = null;
+    let watch_dog = null;
     debug && console.log('Upgrade request received');
     debug && console.log('Upgrade request headers:', req.headers);
     debug && console.log('Upgrade request head:', head);
 
     const context = {
-        playerId: '',
-        entityId: '',
+        player_id: '',
+        entity_id: '',
         player: null,
         entity: null,
         send: async () => { console.log('Context send function called, but not implemented'); },
     };
-    const cleanupContext = () => {
-        const keys = ['player', 'entity', 'playerId', 'entityId', 'send'].filter(key => {
+    const Cleanup_Context = () => {
+        const keys = ['player', 'entity', 'player_id', 'entity_id', 'send'].filter(key => {
             if (!context[key]) {
                 return false;
             }
@@ -149,24 +143,24 @@ export async function handleRequestUpgrade(req, socket, head, error) {
         return keys;
     };
 
-    contextList.push(context);
+    context_list.push(context);
 
-    let processing = 0;
+    let _processing = 0;
     let packets = 0;
     let pings = 0;
 
     globalThis.socket = socket;
 
-    let hasProcessedClose = null;
+    let has_processed_close = null;
 
     socket.on('close', (evt) => {
-        contextList = contextList.filter(c => c !== context);
+        context_list = context_list.filter(c => c !== context);
         debug && console.log('Socket close event');
-        if (hasProcessedClose === false) {
+        if (has_processed_close === false) {
             console.log('[Socket] Sending close packet at 159');
-            hasProcessedClose = true;
+            has_processed_close = true;
             const result = index(
-                { type: 'close', variant: 'socket', playerId: context.playerId, entityId: context.entityId },
+                { type: 'close', variant: 'socket', player_id: context.player_id, entity_id: context.entity_id },
                 context,
                 packets,
                 pings,
@@ -174,7 +168,7 @@ export async function handleRequestUpgrade(req, socket, head, error) {
             if (result instanceof Promise) {
                 result.catch((err) => console.log('Failed to process close event:', err));
             }
-            cleanupContext();
+            Cleanup_Context();
         }
         error([
             `Socket closed for service`,
@@ -186,12 +180,12 @@ export async function handleRequestUpgrade(req, socket, head, error) {
     });
 
     socket.on('error', (err) => {
-        contextList = contextList.filter(c => c !== context);
-        if (hasProcessedClose === false) {
+        context_list = context_list.filter(c => c !== context);
+        if (has_processed_close === false) {
             console.log('[Socket] Sending close packet at 184');
-            hasProcessedClose = true;
+            has_processed_close = true;
             const result = index(
-                { type: 'close', variant: 'error', error: err, playerId: context.playerId, entityId: context.entityId },
+                { type: 'close', variant: 'error', error: err, player_id: context.player_id, entity_id: context.entity_id },
                 context,
                 packets,
                 pings,
@@ -199,7 +193,7 @@ export async function handleRequestUpgrade(req, socket, head, error) {
             if (result instanceof Promise) {
                 result.catch((err) => console.log('Failed to process close event:', err));
             }
-            cleanupContext();
+            Cleanup_Context();
         }
         debug && console.log('Socket error event:', err);
         error(err);
@@ -207,12 +201,12 @@ export async function handleRequestUpgrade(req, socket, head, error) {
 
     socket.on('end', () => {
         debug && console.log('Socket end event');
-        contextList = contextList.filter(c => c !== context);
-        if (hasProcessedClose === false) {
+        context_list = context_list.filter(c => c !== context);
+        if (has_processed_close === false) {
             //console.log("[Socket] Sending close packet");
-            hasProcessedClose = true;
+            has_processed_close = true;
             const result = index(
-                { type: 'close', variant: 'end', playerId: context.playerId, entityId: context.entityId },
+                { type: 'close', variant: 'end', player_id: context.player_id, entity_id: context.entity_id },
                 context,
                 packets,
                 pings,
@@ -237,11 +231,11 @@ export async function handleRequestUpgrade(req, socket, head, error) {
         );
     }
 
-    const watchDogHandler = () => {
-        debug && console.log('WebSocket watchDog timeout, checking socket health');
-        if (watchDog) {
-            clearTimeout(watchDog);
-            watchDog = null;
+    const Watch_Dog_Handler = () => {
+        debug && console.log('WebSocket watch_dog timeout, checking socket health');
+        if (watch_dog) {
+            clearTimeout(watch_dog);
+            watch_dog = null;
         }
         if (!socket || socket.destroyed) {
             debug && console.log('Socket is destroyed, closing connection');
@@ -250,21 +244,21 @@ export async function handleRequestUpgrade(req, socket, head, error) {
         }
         // Send a ping frame to check socket health
         debug && console.log('Sending WebSocket ping to check health');
-        const pingFrame = Buffer.from([0b10001001, 0x00]); // FIN + Ping opcode, no payload
-        socket.write(pingFrame);
+        const ping_frame = Buffer.from([0b10001001, 0x00]); // FIN + Ping opcode, no payload
+        socket.write(ping_frame);
 
-        watchDog = setTimeout(watchDogHandler, 8000);
+        watch_dog = setTimeout(Watch_Dog_Handler, 8000);
         return;
     };
 
-    let lastSendBuffer;
-    const sendSocket = (output) => {
-        if (watchDog) {
-            clearTimeout(watchDog);
-            watchDog = null;
+    let last_send_buffer;
+    const Send_Socket = (output) => {
+        if (watch_dog) {
+            clearTimeout(watch_dog);
+            watch_dog = null;
         }
-        // socket.write(pingFrame);
-        watchDog = setTimeout(watchDogHandler, 8000);
+        // socket.write(ping_frame);
+        watch_dog = setTimeout(Watch_Dog_Handler, 8000);
         debug && console.log('Sending WebSocket data:', output);
         try {
             if (typeof output === 'string') {
@@ -281,7 +275,7 @@ export async function handleRequestUpgrade(req, socket, head, error) {
             }
             debug && console.log('Sending to client:', output);
             if (output && typeof output === 'object') {
-                debugAddWrite(output, 'server');
+                Debug_Add_Write(output, 'server');
                 const parts = [];
                 const list = Object.keys(output).filter(k => !k.startsWith('_') && k !== 'time');
                 list.unshift('time');
@@ -314,50 +308,50 @@ export async function handleRequestUpgrade(req, socket, head, error) {
                 }
                 output = `{${parts.join(',')}}`;
             }
-            const plainText = output && typeof output === 'object'
+            const plain_text = output && typeof output === 'object'
                 ? JSON.stringify(output)
                 : typeof output === 'string'
                     ? output
                     : String(output);
 
-            const responseBuffer = Buffer.from(
-                plainText,
+            const response_buffer = Buffer.from(
+                plain_text,
                 'utf8',
             );
 
-            const payloadLength = responseBuffer.byteLength;
-            if (lastSendBuffer && lastSendBuffer.byteLength === payloadLength) {
+            const payload_length = response_buffer.byteLength;
+            if (last_send_buffer && last_send_buffer.byteLength === payload_length) {
                 let i;
-                for (i = 0; i < lastSendBuffer.byteLength; i++) {
-                    if (lastSendBuffer[i] !== responseBuffer[i]) {
+                for (i = 0; i < last_send_buffer.byteLength; i++) {
+                    if (last_send_buffer[i] !== response_buffer[i]) {
                         break;
                     }
                 }
-                if (i === lastSendBuffer.byteLength) {
-                    throw new Error(`WebSocket data not changed, not sending: ${JSON.stringify(responseBuffer.toString('utf8'))}`); // Prevent sending identical data
+                if (i === last_send_buffer.byteLength) {
+                    throw new Error(`WebSocket data not changed, not sending: ${JSON.stringify(response_buffer.toString('utf8'))}`); // Prevent sending identical data
                 }
             }
-            lastSendBuffer = responseBuffer;
+            last_send_buffer = response_buffer;
             let header;
-            if (payloadLength <= 125) {
-                header = Buffer.from([0b10000001, payloadLength]);
-            } else if (payloadLength <= 65535) {
+            if (payload_length <= 125) {
+                header = Buffer.from([0b10000001, payload_length]);
+            } else if (payload_length <= 65535) {
                 header = Buffer.alloc(4);
                 header[0] = 0b10000001;
                 header[1] = 126;
-                header.writeUInt16BE(payloadLength, 2);
+                header.writeUInt16BE(payload_length, 2);
             } else {
                 header = Buffer.alloc(10);
                 header[0] = 0b10000001;
                 header[1] = 127;
-                header.writeBigUInt64BE(BigInt(payloadLength), 2);
+                header.writeBigUInt64BE(BigInt(payload_length), 2);
             }
 
-            const buffer = Buffer.concat([header, responseBuffer]);
+            const buffer = Buffer.concat([header, response_buffer]);
 
-            //debug && console.log("WebSocket payload has", payloadLength, "bytes and frame has", buffer.byteLength, "bytes");
+            //debug && console.log("WebSocket payload has", payload_length, "bytes and frame has", buffer.byteLength, "bytes");
 
-            //debug && payloadLength < 64 && console.log("WebSocket sending:", buffer);
+            //debug && payload_length < 64 && console.log("WebSocket sending:", buffer);
 
             // console.log("Sending buffer:", buffer);
             socket.write(buffer);
@@ -369,7 +363,7 @@ export async function handleRequestUpgrade(req, socket, head, error) {
     };
 
     // @ts-ignore
-    context.send = sendSocket;
+    context.send = Send_Socket;
 
     const pending = {
         size: 0,
@@ -380,27 +374,27 @@ export async function handleRequestUpgrade(req, socket, head, error) {
     };
 
     const dataid = 'aa'; // Math.floor(Math.random() * 0xFFFFFFFF).toString(16).padStart(8, '0').substring(3, 3 + 4);
-    const dataWsFolder = getProjectFolderPath('backend-data', `ws-${dataid}`);
-    fs.mkdirSync(dataWsFolder, { recursive: true });
+    const data_ws_folder = Get_Project_Folder_Path('backend-data', `ws-${dataid}`);
+    fs.mkdirSync(data_ws_folder, { recursive: true });
 
-    let lastDebugObject;
-    const debugAddWrite = (debugInput, direction) => {
-        if (lastDebugObject === debugInput) {
+    let last_debug_object;
+    const Debug_Add_Write = (debugInput, direction) => {
+        if (last_debug_object === debugInput) {
             return;
         }
-        // lastDebugObject = debugInput;
+        // last_debug_object = debugInput;
         if (typeof debugInput === 'string') {
             console.log('WebSocket', direction, 'data:', debugInput.length);
         } else if (typeof debugInput === 'object') {
             console.log('WebSocket', direction, 'object:', debugInput);
         }
-        dataWsFolder && fs.appendFileSync(path.join(dataWsFolder, `ws.log`), `${getDateTimeString(Date.now(), NaN, false, true)} ${direction} ${typeof debugInput === 'string' ? debugInput : JSON.stringify(debugInput)}\n`);
+        data_ws_folder && fs.appendFileSync(path.join(data_ws_folder, `ws.log`), `${Get_Date_Time_String(Date.now(), NaN, false, true)} ${direction} ${typeof debugInput === 'string' ? debugInput : JSON.stringify(debugInput)}\n`);
     };
 
     socket.on('data', (buffer) => {
-        if (watchDog) {
-            clearTimeout(watchDog);
-            watchDog = null;
+        if (watch_dog) {
+            clearTimeout(watch_dog);
+            watch_dog = null;
         }
         let input;
         let output;
@@ -442,39 +436,39 @@ export async function handleRequestUpgrade(req, socket, head, error) {
                     // Ping frame received, respond with Pong
                     pings++;
                     debug && console.log('Ping frame received, sending Pong');
-                    const pongFrame = Buffer.from([0b10001010, 0x00]); // FIN + Pong opcode, no payload
-                    socket.write(pongFrame);
+                    const pong_frame = Buffer.from([0b10001010, 0x00]); // FIN + Pong opcode, no payload
+                    socket.write(pong_frame);
                     return;
                 }
                 if (opcode === 0x8) {
                     // Close frame received
                     console.log('Close frame received, closing connection');
                     socket.end();
-                    input = { type: 'close', playerId: context.playerId, entityId: context.entityId };
+                    input = { type: 'close', player_id: context.player_id, entity_id: context.entity_id };
                 } else {
                     packets++;
 
                     // Basic WebSocket frame parsing (text only)
-                    const fin = (buffer[0] & 0b10000000) >> 7;
-                    let payloadLength = buffer[1] & 0b01111111;
+                    const _fin = (buffer[0] & 0b10000000) >> 7;
+                    let payload_length = buffer[1] & 0b01111111;
 
-                    let maskingKeyStart = 2;
-                    if (payloadLength === 126) {
-                        payloadLength = buffer.readUInt16BE(2);
-                        maskingKeyStart = 4;
-                    } else if (payloadLength === 127) {
+                    let masking_key_start = 2;
+                    if (payload_length === 126) {
+                        payload_length = buffer.readUInt16BE(2);
+                        masking_key_start = 4;
+                    } else if (payload_length === 127) {
                         console.log('Payload too long (might fail to connect)');
-                        payloadLength = buffer.readBigUInt64BE(2);
-                        maskingKeyStart = 10;
+                        payload_length = buffer.readBigUInt64BE(2);
+                        masking_key_start = 10;
                     }
-                    const maskingKey = buffer.slice(maskingKeyStart, maskingKeyStart + 4);
-                    const payloadStart = maskingKeyStart + 4;
+                    const masking_key = buffer.slice(masking_key_start, masking_key_start + 4);
+                    const payload_start = masking_key_start + 4;
                     const payload = buffer.slice(
-                        payloadStart,
-                        payloadStart + Number(payloadLength),
+                        payload_start,
+                        payload_start + Number(payload_length),
                     );
                     if (pending.size <= 0) {
-                        const missing = payloadLength - payload.byteLength;
+                        const missing = payload_length - payload.byteLength;
                         if (missing > 0) {
                             pending.size = missing;
                             // console.log("Payload too long:",pending.size," bytes pending (partial request)");
@@ -482,16 +476,16 @@ export async function handleRequestUpgrade(req, socket, head, error) {
                     }
                     // Unmask the payload
                     for (let i = 0; i < payload.length; i++) {
-                        payload[i] = payload[i] ^ maskingKey[i % 4];
+                        payload[i] = payload[i] ^ masking_key[i % 4];
                     }
                     message = payload.toString('utf8');
                     if (pending.size) {
-                        pending.mask[0] = maskingKey[0];
-                        pending.mask[1] = maskingKey[1];
-                        pending.mask[2] = maskingKey[2];
-                        pending.mask[3] = maskingKey[3];
+                        pending.mask[0] = masking_key[0];
+                        pending.mask[1] = masking_key[1];
+                        pending.mask[2] = masking_key[2];
+                        pending.mask[3] = masking_key[3];
                         pending.received = payload.length;
-                        pending.length = payloadLength;
+                        pending.length = payload_length;
                         pending.parts = [message];
                         pending.size = pending.length - pending.received;
                         return;
@@ -499,10 +493,10 @@ export async function handleRequestUpgrade(req, socket, head, error) {
                 }
             }
             if (!input && message) {
-                const jsonType = { '{}': 'object', '[]': 'array', '""': 'string' }[
+                const json_type = { '{}': 'object', '[]': 'array', '""': 'string' }[
                     message[0] + message[message.length - 1]
                 ];
-                if (jsonType) {
+                if (json_type) {
                     try {
                         input = JSON.parse(message);
                         debug && console.log('Parsed JSON:', input);
@@ -541,24 +535,24 @@ export async function handleRequestUpgrade(req, socket, head, error) {
                 return;
             }
             if (output) {
-                debug && console.log('Skipping processing due to prior error');
+                debug && console.log('Skipping _processing due to prior error');
             } else {
-                processing++;
+                _processing++;
                 try {
                     debug && console.log('Processing packet:', input);
-                    if (input?.type === 'setup' && hasProcessedClose === null) {
-                        hasProcessedClose = false;
+                    if (input?.type === 'setup' && has_processed_close === null) {
+                        has_processed_close = false;
                     }
                     output = index(input, context, packets, pings);
-                    if (input?.type === 'close' && hasProcessedClose === false) {
-                        hasProcessedClose = true;
-                        contextList = contextList.filter(c => c !== context);
-                        cleanupContext();
+                    if (input?.type === 'close' && has_processed_close === false) {
+                        has_processed_close = true;
+                        context_list = context_list.filter(c => c !== context);
+                        Cleanup_Context();
                     }
                     if (input.type === 'setup' && context?.player?.id) {
-                        context.playerId = context.player.id;
+                        context.player_id = context.player.id;
                         // @ts-ignore
-                        context.send = sendSocket;
+                        context.send = Send_Socket;
                     }
                 } catch (err) {
                     console.log('Request handler error:', err);
@@ -576,12 +570,12 @@ export async function handleRequestUpgrade(req, socket, head, error) {
             if (output && output instanceof Promise) {
                 output
                     .then((result) => {
-                        if (input.type === 'setup' && context?.player?.id && context.playerId !== context?.player?.id) {
-                            context.playerId = context.player.id;
+                        if (input.type === 'setup' && context?.player?.id && context.player_id !== context?.player?.id) {
+                            context.player_id = context.player.id;
                             // @ts-ignore
-                            context.send = sendSocket;
+                            context.send = Send_Socket;
                         }
-                        processing--;
+                        _processing--;
                         output = result;
                         if (
                             output &&
@@ -594,11 +588,11 @@ export async function handleRequestUpgrade(req, socket, head, error) {
                         if (output === undefined && !input.replyId) {
                             return;
                         }
-                        return sendSocket(output);
+                        return Send_Socket(output);
                     }).catch((err) => {
-                        console.error('Failed processing packet of type', input?.type, 'with error:', err);
+                        console.error('Failed _processing packet of type', input?.type, 'with error:', err);
                         console.log('        input:', input);
-                        processing--;
+                        _processing--;
                         output = {
                             type: 'error',
                             message: err.message,
@@ -607,11 +601,11 @@ export async function handleRequestUpgrade(req, socket, head, error) {
                             code: err.code,
                             responseId: input?.replyId,
                         };
-                        return sendSocket(output);
+                        return Send_Socket(output);
                     });
                 return;
             }
-            processing--;
+            _processing--;
             if (
                 output &&
         typeof output === 'object' &&
@@ -623,24 +617,24 @@ export async function handleRequestUpgrade(req, socket, head, error) {
             if (output === undefined && !input.replyId) {
                 return;
             }
-            return sendSocket(output);
+            return Send_Socket(output);
         } catch (err) {
-            console.error('Error processing WebSocket data:', err);
-            return error('WebSocket data processing failed');
+            console.error('Error _processing WebSocket data:', err);
+            return error('WebSocket data _processing failed');
         }
     });
 
     try {
-        const acceptKey = generateAcceptKey(accept);
-        const responseHeaders = [
+        const accept_key = Generate_Accept_Key(accept);
+        const response_headers = [
             'HTTP/1.1 101 Switching Protocols',
             'Upgrade: websocket',
             'Connection: Upgrade',
-            `Sec-WebSocket-Accept: ${acceptKey}`,
+            `Sec-WebSocket-Accept: ${accept_key}`,
         ];
-        // console.log("Using the following headers for WebSocket handshake:", responseHeaders);
+        // console.log("Using the following headers for WebSocket handshake:", response_headers);
 
-        socket.write(responseHeaders.join('\r\n') + '\r\n\r\n');
+        socket.write(response_headers.join('\r\n') + '\r\n\r\n');
 
         debug && console.log('WebSocket switching protocol header sent');
     } catch (err) {

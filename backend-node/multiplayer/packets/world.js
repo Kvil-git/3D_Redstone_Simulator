@@ -1,17 +1,17 @@
-import { ServerChunk } from '../../lib/ServerChunk.js';
+import { Server_Chunk } from '../../lib/server_chunk.js';
 
 export default async function world(payload, ctx) {
     const offset = payload.offset;
     const chunk = payload.chunk;
     const p = ctx.player.pose;
-    let chunkObj;
+    let chunk_obj;
     if (
         typeof offset === 'object' &&
     !isNaN(offset[0]) &&
     !isNaN(offset[1]) &&
     !isNaN(offset[2])
     ) {
-        chunkObj = ServerChunk.from(
+        chunk_obj = Server_Chunk.from(
             Math.floor(p[0] / 16) + offset[0],
             Math.floor(p[1] / 16) + offset[1],
             Math.floor(p[2] / 16) + offset[2],
@@ -22,24 +22,24 @@ export default async function world(payload, ctx) {
     !isNaN(chunk[1]) &&
     !isNaN(chunk[2])
     ) {
-        chunkObj = ServerChunk.from(chunk[0], chunk[1], chunk[2]);
+        chunk_obj = Server_Chunk.from(chunk[0], chunk[1], chunk[2]);
     } else if (chunk) {
-        chunkObj = ServerChunk.from(chunk);
+        chunk_obj = Server_Chunk.from(chunk);
     }
-    if (chunkObj) {
-        if (!chunkObj.loaded || chunkObj.getTimeSinceLoad() > 5_000) {
-            await chunkObj.load(true);
-            if (!chunkObj.loaded || chunkObj.getTimeSinceLoad() > 5_000) {
+    if (chunk_obj) {
+        if (!chunk_obj.loaded || chunk_obj.getTimeSinceLoad() > 5_000) {
+            await chunk_obj.load(true);
+            if (!chunk_obj.loaded || chunk_obj.getTimeSinceLoad() > 5_000) {
                 throw new Error('Chunk not loaded');
             }
         }
         if (
-            chunkObj?.state &&
-      !chunkObj?.state?.inside?.find?.(
+            chunk_obj?.state &&
+      !chunk_obj?.state?.inside?.find?.(
           (i) => i === ctx.player.id || i?.id === ctx.player.id,
       )
         ) {
-            await chunkObj.add(
+            await chunk_obj.add(
                 {
                     type: '+',
                     x: p[0],
@@ -52,5 +52,5 @@ export default async function world(payload, ctx) {
             );
         }
     }
-    return chunkObj;
+    return chunk_obj;
 }

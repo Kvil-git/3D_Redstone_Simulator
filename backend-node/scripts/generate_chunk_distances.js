@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import process from 'process';
 
-export function generateChunkDistanceSequence(side = 64) {
+export function Generate_Chunk_Distance_Sequence(side = 64) {
     if (side > 64) {
         throw new Error('Side length must not be greater than 64');
     }
@@ -34,9 +34,9 @@ export function generateChunkDistanceSequence(side = 64) {
 
 /**
  *
- * @param {ReturnType<typeof generateChunkDistanceSequence>} result
+ * @param {ReturnType<typeof Generate_Chunk_Distance_Sequence>} result
  */
-export function createChunkDistanceStaticFiles(result) {
+export function Create_Chunk_Distance_Static_Files(result) {
     let p = process.cwd();
     let list = fs.readdirSync(p);
     for (let i = 0; i < 3 && p.length > 1; i++) {
@@ -69,8 +69,8 @@ export function createChunkDistanceStaticFiles(result) {
     } catch (e) {
     // Ignore directory creation error
     }
-    const chunkSize = 128;
-    const amount = Math.ceil(result.list.length / chunkSize);
+    const chunk_size = 128;
+    const amount = Math.ceil(result.list.length / chunk_size);
     console.log('Creating', result.list.length, 'chunk positions');
     for (let i = 0; i <= amount + 1; i++) {
         const target = path.join(prefix, `group_${i}.json`);
@@ -83,7 +83,7 @@ export function createChunkDistanceStaticFiles(result) {
             }
             continue;
         }
-        const list = result.list.slice(i * chunkSize, (i + 1) * chunkSize);
+        const list = result.list.slice(i * chunk_size, (i + 1) * chunk_size);
         const rec = Object.fromEntries(list.map(({ dist, chunks }) => [dist.toString().substring(0, '10.00'.length), chunks]));
         const buffer = Buffer.from(JSON.stringify(rec), 'utf-8');
         fs.writeFileSync(target, buffer);
@@ -92,4 +92,4 @@ export function createChunkDistanceStaticFiles(result) {
     console.log('Chunk distance files created', amount === 0 ? 'nothing' : amount, 'files in:', prefix);
 }
 
-createChunkDistanceStaticFiles(generateChunkDistanceSequence(32));
+Create_Chunk_Distance_Static_Files(Generate_Chunk_Distance_Sequence(32));

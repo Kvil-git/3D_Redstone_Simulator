@@ -1,9 +1,9 @@
-const regexPattern = /\Wat\s\w/g;
+const regex_pattern = /\Wat\s\w/g;
 
 /**
  * @param {string | string[] | Error | {stack?: string, message?: string, error?: string}} [raw]
  */
-export function getCurrentStackList(raw) {
+export function Get_Current_Stack_List(raw) {
     let name = '';
     let message = '';
     let text = '';
@@ -20,7 +20,7 @@ export function getCurrentStackList(raw) {
 
     const length = text.length;
 
-    const isId = (index = 0) =>
+    const Is_Id = (index = 0) =>
         index < 0 || index > length
             ? false
             : [text.charCodeAt(index)].every(
@@ -33,7 +33,7 @@ export function getCurrentStackList(raw) {
 
     const i = text.indexOf(':');
     let j = i;
-    for (let cc = 0; cc < length && isId(j - 1); cc++) {
+    for (let cc = 0; cc < length && Is_Id(j - 1); cc++) {
         j--;
     }
     if (i !== -1 && j !== -1 && j < i) {
@@ -41,7 +41,7 @@ export function getCurrentStackList(raw) {
     // console.log("name:", [name], {i, j}); /* DEBUG */
     }
     const ats = [];
-    text.replace(regexPattern, (match, offset) => {
+    text.replace(regex_pattern, (match, offset) => {
         if (typeof offset !== 'number') {
             throw new Error(`Unexpected offset argument: ${JSON.stringify(offset)}`);
         }
@@ -70,7 +70,7 @@ export function getCurrentStackList(raw) {
         start === -1 ? line : line.substring(start + 2, line.lastIndexOf(')')),
         };
     });
-    const stackList = list.map((old) => {
+    const stack_list = list.map((old) => {
         const s = old.source;
         const m = old.method;
         const obj = {
@@ -94,8 +94,8 @@ export function getCurrentStackList(raw) {
                 ? s.indexOf(':///')
                 : 0;
         obj.type = t === -1 ? 'file' : s.substring(0, t);
-        const lastSep = Math.max(s.lastIndexOf('/'), s.lastIndexOf('\\'));
-        let i = lastSep;
+        const last_sep = Math.max(s.lastIndexOf('/'), s.lastIndexOf('\\'));
+        let i = last_sep;
         if (i >= t && i !== -1) {
             obj.name = s.substring(i + 1);
             i = obj.name.indexOf(':');
@@ -114,14 +114,14 @@ export function getCurrentStackList(raw) {
         obj.path =
       s.substring(
           s.substring(t, t + 4) === ':///' ? t + 4 : t,
-          lastSep === -1 ? s.length : lastSep + 1,
-      ) + (lastSep === -1 || !obj.name ? '' : obj.name);
+          last_sep === -1 ? s.length : last_sep + 1,
+      ) + (last_sep === -1 || !obj.name ? '' : obj.name);
         for (const key in obj) {if (!obj[key]) {delete obj[key];}}
         return obj;
     });
     return {
         name,
         message,
-        stack: stackList,
+        stack: stack_list,
     };
 }

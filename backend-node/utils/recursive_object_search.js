@@ -11,7 +11,7 @@
  * @param {*} maxDepth
  * @returns
  */
-export function recursiveObjectSearch(obj, selector, list = [], maxDepth = 3) {
+export function Recursive_Object_Search(obj, selector, list = [], maxDepth = 3) {
     if (!obj || typeof obj !== 'object' || maxDepth < 0) {
         return list;
     }
@@ -41,7 +41,7 @@ export function recursiveObjectSearch(obj, selector, list = [], maxDepth = 3) {
             }
             continue;
         }
-        recursiveObjectSearch(value, selector, list, maxDepth - 1);
+        Recursive_Object_Search(value, selector, list, maxDepth - 1);
     }
     return list;
 }

@@ -13,8 +13,8 @@ const REMOTE_HOST = process.argv[2] || '192.168.15.25';
 const REMOTE_PORT = port;
 console.log({LOCAL_HOST,LOCAL_PORT,REMOTE_HOST,REMOTE_PORT});
 
-const saveRemoteDataFile = '';
-const saveLocalDataFile = '';
+const save_remote_data_file = '';
+const save_local_data_file = '';
 
 const server = net.createServer(function (socket) {
     let address;
@@ -25,56 +25,56 @@ const server = net.createServer(function (socket) {
     }
     console.log(address, `connected to local port (${LOCAL_PORT})`);
     let state = 'connecting-to-socket';
-    const serviceSocket = new net.Socket();
+    const service_socket = new net.Socket();
     const chunks = [];
-    serviceSocket.connect(parseInt(String(REMOTE_PORT)), REMOTE_HOST, function () {
+    service_socket.connect(parseInt(String(REMOTE_PORT)), REMOTE_HOST, function () {
         console.log(`Connected to remote server at ${REMOTE_HOST}:${REMOTE_PORT}`);
         if (state === 'disconnected-from-source-socket') {
-            serviceSocket.end();
+            service_socket.end();
             return;
         }
         state = 'connected-to-socket';
         if (chunks.length !== 0) {
-            serviceSocket.write(Buffer.concat(chunks));
+            service_socket.write(Buffer.concat(chunks));
             chunks.length = 0;
         }
     });
-    let isFirstServiceData = true;
-    serviceSocket.on('data', (data) => {
-        if (isFirstServiceData) {
-            isFirstServiceData = false;
+    let is_first_service_data = true;
+    service_socket.on('data', (data) => {
+        if (is_first_service_data) {
+            is_first_service_data = false;
             // console.log(`Received`, data.byteLength, `bytes from remote server at ${REMOTE_HOST}:${REMOTE_PORT}`);
         }
-        saveRemoteDataFile && fs.appendFileSync(saveRemoteDataFile, data);
+        save_remote_data_file && fs.appendFileSync(save_remote_data_file, data);
         if (state === 'connected-to-socket') {
             socket.write(data);
         } else {
             console.warn('Warning: Cannot send data to original server because state is "' + state + '"');
-            serviceSocket.end();
+            service_socket.end();
         }
     });
-    serviceSocket.on('error', (err) => {
+    service_socket.on('error', (err) => {
         err.message = 'Error at target port connection at ' + REMOTE_HOST + ':' + REMOTE_PORT + ': ' + err.message;
         console.log(err['code'], err.message);
         if (state !== 'disconnected-from-source-socket') {
             socket.end();
         }
     });
-    serviceSocket.on('end', () => {
+    service_socket.on('end', () => {
         state = 'disconnected-from-target-socket';
         socket.end();
     });
-    let isFirstSocketData = true;
+    let is_first_socket_data = true;
     socket.on('data', (data) => {
-        if (isFirstSocketData) {
-            isFirstSocketData = false;
+        if (is_first_socket_data) {
+            is_first_socket_data = false;
             console.log(`Received`, data.byteLength, `bytes on ${LOCAL_HOST}:${LOCAL_PORT}:`, JSON.stringify(data.toString('utf8').substring(0, 100).split('\n')[0].trim()));
         }
-        saveLocalDataFile && fs.appendFileSync(saveLocalDataFile, data);
+        save_local_data_file && fs.appendFileSync(save_local_data_file, data);
         if (state === 'connecting-to-socket') {
             chunks.push(data);
         } else if (state === 'connected-to-socket') {
-            serviceSocket.write(data);
+            service_socket.write(data);
         } else {
             console.warn('Cannot send data from disconnected socket');
         }
@@ -83,13 +83,13 @@ const server = net.createServer(function (socket) {
         err.message = 'Error at source connection:' + LOCAL_PORT + ': ' + err.message;
         console.log(err['code'], err.message);
         if (state === 'connected-to-socket') {
-            serviceSocket.end();
+            service_socket.end();
         }
         state = 'disconnected-from-source-socket';
     });
     socket.on('end', () => {
         if (state === 'connected-to-socket') {
-            serviceSocket.end();
+            service_socket.end();
         }
         state = 'disconnected-from-source-socket';
     });

@@ -11,10 +11,10 @@ import close from './close.js';
 
 const record = {};
 
-const logPacketTypes = false;
-const directMode = false;
+const log_packet_types = false;
+const direct_mode = false;
 
-const handlersDir = new URL('.', import.meta.url).pathname;
+const handlers_dir = new URL('.', import.meta.url).pathname;
 
 /**
  * Routes packets to their handlers.
@@ -28,8 +28,8 @@ export async function index(packet, ctx, count, pings) {
     if (packet.type === 'place' || packet.type === 'remove') {
         packet.type = 'block';
     }
-    logPacketTypes && packet.type !== 'move' && console.log('[Packet]', packet.type, typeof packet.index==='number'? packet.index : '', 'received');
-    const relative = `${handlersDir}${packet.type}.js`;
+    log_packet_types && packet.type !== 'move' && console.log('[Packet]', packet.type, typeof packet.index==='number'? packet.index : '', 'received');
+    const relative = `${handlers_dir}${packet.type}.js`;
     if (typeof record[packet.type]?.handler === 'function') {
         return record[packet.type].handler(packet, ctx, count, pings);
     }
@@ -42,7 +42,7 @@ export async function index(packet, ctx, count, pings) {
                 }" on "${relative}" from "${process.cwd()}"`,
             );
         }
-        if (!directMode) {
+        if (!direct_mode) {
             const module = await import(
                 `file:///${path.resolve(relative).replace(/\\/g, '/')}`
             );
@@ -81,7 +81,7 @@ export async function index(packet, ctx, count, pings) {
     }
     try {
         let result;
-        if (directMode && !record[packet.type]) {
+        if (direct_mode && !record[packet.type]) {
             record[packet.type] = [
                 setup,
                 spawn,
