@@ -45,7 +45,6 @@ export default function getMimeLookupRecord() {
     otf: "font/otf",
     png: "image/png",
     pdf: "application/pdf",
-    php: "application/x-httpd-php",
     ppt: "application/vnd.ms-powerpoint",
     pptx: "application/vnd.openxmlformats-officedocument.presentationml.presentation",
     rar: "application/vnd.rar",

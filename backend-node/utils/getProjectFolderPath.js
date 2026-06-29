@@ -24,7 +24,7 @@ export function isValidProjectPath(folder) {
   }
 
   // Check that at least one backend variant exists
-  const backendVariants = ["backend", "backend-node", "backend-php"];
+  const backendVariants = ["backend", "backend-node"];
   const backendExists = backendVariants.some(dir => {
     const dirPath = path.join(folder, dir);
     if (!fs.existsSync(dirPath) || !fs.statSync(dirPath).isDirectory()) return false;

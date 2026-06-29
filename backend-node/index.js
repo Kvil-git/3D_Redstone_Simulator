@@ -89,7 +89,7 @@ async function handleRequest(req, res) {
     : req.url;
   if (
     req.method === "GET" &&
-    ["/", "/index.html", "/index.php"].includes(url)
+    ["/", "/index.html"].includes(url)
   ) {
     return {
       path: "index.html",
@@ -148,44 +148,7 @@ async function handleRequest(req, res) {
       });
     return;
   }
-  if (req.method === "POST" && url.split("?")[0] === "/backend-php/api/socket/send.php") {
-    return new Promise((resolve) => {
-      const body = [];
-      req
-        .on("data", (chunk) => body.push(chunk))
-        .on("end", async () => {
-          try {
-            const buffer = Buffer.concat(body);
-            const data = JSON.parse(buffer.toString("utf-8"));
-            if (!data || typeof data !== "object" || !data.type) {
-              res.writeHead(400, { "Content-Type": "application/json" });
-              res.end(JSON.stringify({ error: "Invalid data format. Expected JSON object with type field." }));
-              return resolve();
-            }
-            const q = new URL(req.url, "http://localhost").searchParams;
-            if (q.get("playerId")) data.playerId = q.get("playerId");
-            if (q.get("cookieId") && !data.cookieId) data.cookieId = q.get("cookieId");
-            if (q.get("sessionId") && !data.sessionId) data.sessionId = q.get("sessionId");
-            let player = data.playerId ? await loadPlayer(data.playerId) : null;
-            const ctx = {
-              playerId: data.playerId || "",
-              cookieId: data.cookieId || "",
-              sessionId: data.sessionId || "",
-              player: player || undefined,
-              send: (output) => output,
-            };
-            const result = await handlePacket(data, ctx, 0, 0);
-            res.writeHead(200, { "Content-Type": "application/json" });
-            res.end(JSON.stringify(result || {}));
-          } catch (err) {
-            console.error("Error handling PHP socket request:", err);
-            res.writeHead(500, { "Content-Type": "application/json" });
-            res.end(JSON.stringify({ error: err.message }));
-          }
-          resolve();
-        });
-    });
-  }
+
   res.writeHead(200, {
     "Content-Type": "text/plain",
   });
