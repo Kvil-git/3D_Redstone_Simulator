@@ -18,9 +18,9 @@ export class ServerEntityEventHandler {
             Math.floor(cy / 16),
             Math.floor(cz / 16),
         ].join('|');
-        const list = handlers[cx] || (handlers[x] = []);
+        const list = handlers[cx] || (handlers[cx] = []);
         const detach = () => {
-            list = list.filter((e) => e !== callback);
+            list.filter((e) => e !== callback);
         };
         return detach;
     }

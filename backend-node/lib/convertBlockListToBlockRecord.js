@@ -21,7 +21,7 @@ export function convertBlockListToBlockRecord(blockList) {
                 let key = '';
                 for (let j = 0; j <= entry.length; j++) {
                     if (j === entry.length || entry.charAt(j) === 'x') {
-                        if (start != -1 && j > start && key) {
+                        if (start !== -1 && j > start && key) {
                             const num = parseInt(entry.substring(start, j));
                             obj[key] = isNaN(num) ? 0 : num;
                         }

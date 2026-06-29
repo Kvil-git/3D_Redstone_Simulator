@@ -205,7 +205,7 @@ const server = http.createServer((req, res) => {
                 };
                 try {
                     const unmodified = ifNoneMatch === etag || (ifModifiedSince && Math.floor(new Date(ifModifiedSince).getTime() / 1000) >= Math.floor(stat.mtime.getTime() / 1000));
-                    if (req.method == 'HEAD' || !unmodified) {
+                    if (req.method === 'HEAD' || !unmodified) {
                         headers['Content-Length'] = String(stat.size);
                     }
                     if (req.method === 'HEAD' || unmodified) {
@@ -295,11 +295,9 @@ server.on('upgrade', function (request, socket, head) {
                             ? JSON.stringify(err.map((v, i) => ({ i, v })))
                             : err instanceof Error
                                 ? err.stack
-                                : err instanceof Event
-                                    ? `Error event of type ${err.type}`
-                                    : typeof err === 'string'
-                                        ? `Error message: ${err.length === 0 ? 'empty' : err}`
-                                        : JSON.stringify(err),
+                                : typeof err === 'string'
+                                    ? `Error message: ${err.length === 0 ? 'empty' : err}`
+                                    : JSON.stringify(err),
                     )
                     .join(' ')}`,
             ].join('\r\n');

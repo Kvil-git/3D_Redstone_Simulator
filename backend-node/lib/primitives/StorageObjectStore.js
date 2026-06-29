@@ -98,17 +98,13 @@ export async function loadStorageArray(type, name, id, fallback = undefined) {
  * @returns {Promise<number>} Total number of bytes written on file
  */
 export async function writeStorageObject(type, name, id, state = {}) {
-    try {
-        const text = typeof state === 'string' ? state : JSON.stringify(state, null, '  ');
-        const buffer = Buffer.from(text, 'utf-8');
-        const target = getStorageObjectFilePath(type, name, id, false);
-        // console.log({type, filePath: target, state});
-        await confirmPath(target);
-        await fs.promises.writeFile(target, buffer, 'utf-8');
-        return buffer.byteLength;
-    } catch (err) {
-        throw err;
-    }
+    const text = typeof state === 'string' ? state : JSON.stringify(state, null, '  ');
+    const buffer = Buffer.from(text, 'utf-8');
+    const target = getStorageObjectFilePath(type, name, id, false);
+    // console.log({type, filePath: target, state});
+    await confirmPath(target);
+    await fs.promises.writeFile(target, buffer, 'utf-8');
+    return buffer.byteLength;
 }
 
 /**
@@ -119,37 +115,33 @@ export async function writeStorageObject(type, name, id, state = {}) {
  * @returns {Promise<number>} Total length of the file contents
  */
 export async function appendStorageArray(type, name, id, array = []) {
-    try {
-        if ((array instanceof Array && array.length === 0) || !array) {
-            return countRecord[id || name] || 0;
-        }
-        const list = (array instanceof Array ? array : [array]);
-        const text = list
-            .map((e) => `${JSON.stringify(e)},`)
-            .join('\n');
-        const target = getStorageObjectFilePath(type, name, id, true);
-        await confirmPath(target);
-        try {
-            await fs.promises.appendFile(target, `${text}\n`, 'utf-8');
-        } catch (err) {
-            if (err.code === 'ENOENT') {
-                await fs.promises.mkdir(path.dirname(target), { recursive: true });
-                await fs.promises.writeFile(target, `${text}\n`, 'utf-8');
-            } else {
-                throw err;
-            }
-        }
-        if (id || name) {
-            if (!countRecord[id || name]) {
-                const text = await fs.promises.readFile(target, 'utf-8');
-                countRecord[id || name] = text.split('\n').filter(a => a.trim().length > 1).length;
-            }
-            return (countRecord[id || name] = (countRecord[id || name] || 0) + list.length);
-        }
-        return list.length;
-    } catch (err) {
-        throw err;
+    if ((array instanceof Array && array.length === 0) || !array) {
+        return countRecord[id || name] || 0;
     }
+    const list = (array instanceof Array ? array : [array]);
+    const text = list
+        .map((e) => `${JSON.stringify(e)},`)
+        .join('\n');
+    const target = getStorageObjectFilePath(type, name, id, true);
+    await confirmPath(target);
+    try {
+        await fs.promises.appendFile(target, `${text}\n`, 'utf-8');
+    } catch (err) {
+        if (err.code === 'ENOENT') {
+            await fs.promises.mkdir(path.dirname(target), { recursive: true });
+            await fs.promises.writeFile(target, `${text}\n`, 'utf-8');
+        } else {
+            throw err;
+        }
+    }
+    if (id || name) {
+        if (!countRecord[id || name]) {
+            const text = await fs.promises.readFile(target, 'utf-8');
+            countRecord[id || name] = text.split('\n').filter(a => a.trim().length > 1).length;
+        }
+        return (countRecord[id || name] = (countRecord[id || name] || 0) + list.length);
+    }
+    return list.length;
 }
 
 /**
@@ -160,21 +152,17 @@ export async function appendStorageArray(type, name, id, array = []) {
  * @returns {Promise<number>} Total number of changes on file
  */
 export async function writeStorageArray(type, name, id, list = []) {
-    try {
-        if (!(list instanceof Array)) {
-            throw new TypeError('Expected array');
-        }
-        const text = list.map((e) => `${JSON.stringify(e)},`).join('\n');
-        const target = getStorageObjectFilePath(type, name, id, true);
-        await confirmPath(target);
-        await fs.promises.writeFile(target, text ? `${text}\n` : '', 'utf-8');
-        if (id || name) {
-            countRecord[id || name] = list.length;
-        }
-        return list.length;
-    } catch (err) {
-        throw err;
+    if (!(list instanceof Array)) {
+        throw new TypeError('Expected array');
     }
+    const text = list.map((e) => `${JSON.stringify(e)},`).join('\n');
+    const target = getStorageObjectFilePath(type, name, id, true);
+    await confirmPath(target);
+    await fs.promises.writeFile(target, text ? `${text}\n` : '', 'utf-8');
+    if (id || name) {
+        countRecord[id || name] = list.length;
+    }
+    return list.length;
 }
 
 /**

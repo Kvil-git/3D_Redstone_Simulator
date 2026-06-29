@@ -10,7 +10,9 @@ const idSet = new Set();
 const movedIdSetMap = new Map();
 
 export async function createNewEntityId(obj) {
-    let {id, section} = createEntityPair(obj);
+    const pair = createEntityPair(obj);
+    let {id} = pair;
+    const {section} = pair;
     obj.section = section;
 
     const list = await loadStorageArray('entities', `meta-${obj.section}`);

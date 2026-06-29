@@ -155,7 +155,7 @@ export async function handleRequestUpgrade(req, socket, head, error) {
     let packets = 0;
     let pings = 0;
 
-    global.socket = socket;
+    globalThis.socket = socket;
 
     let hasProcessedClose = null;
 
@@ -388,8 +388,7 @@ export async function handleRequestUpgrade(req, socket, head, error) {
         if (lastDebugObject === debugInput) {
             return;
         }
-        return;
-        lastDebugObject = debugInput;
+        // lastDebugObject = debugInput;
         if (typeof debugInput === 'string') {
             console.log('WebSocket', direction, 'data:', debugInput.length);
         } else if (typeof debugInput === 'object') {

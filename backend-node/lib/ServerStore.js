@@ -68,7 +68,7 @@ export function createServerStore(options = {}) {
                         if (instance.state && instance.state.id !== undefined && instance.id) {
                             instance.state.id = instance.id;
                         }
-                    } catch (_) { }
+                    } catch (_) { /* sampleState is already empty */ }
                 }
                 const changes = await loadChanges(instance.id);
                 if (isEmpty && changes && changes.length) {

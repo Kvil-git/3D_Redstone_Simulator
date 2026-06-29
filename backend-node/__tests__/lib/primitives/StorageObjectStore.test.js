@@ -55,7 +55,7 @@ describe('writeStorageObject / loadStorageObject', () => {
 
     afterEach(async () => {
         const p = mod.getStorageObjectFilePath('players', 'p', 'p12345');
-        try { await fs.promises.unlink(p); } catch {}
+        try { await fs.promises.unlink(p); } catch { /* ignore cleanup error */ }
     });
 
     it('should write and load a storage object', async () => {
@@ -85,7 +85,7 @@ describe('writeStorageObject / loadStorageObject', () => {
 describe('appendStorageArray / loadStorageArray', () => {
     afterEach(async () => {
         const p = mod.getStorageObjectFilePath('events', 'test', null, true);
-        try { await fs.promises.unlink(p); } catch {}
+        try { await fs.promises.unlink(p); } catch { /* ignore cleanup error */ }
     });
 
     it('should append and load array entries', async () => {
@@ -119,7 +119,7 @@ describe('appendStorageArray / loadStorageArray', () => {
 describe('writeStorageArray / clearStorageArray', () => {
     afterEach(async () => {
         const p = mod.getStorageObjectFilePath('events', 'test', null, true);
-        try { await fs.promises.unlink(p); } catch {}
+        try { await fs.promises.unlink(p); } catch { /* ignore cleanup error */ }
     });
 
     it('should write and overwrite an array file', async () => {

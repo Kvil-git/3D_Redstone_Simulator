@@ -127,7 +127,7 @@ function operate(kind, place, callback, remove = false) {
     }
     const targetStr = String(place);
     const kinds = Object.entries(places).flatMap(([key, regex]) =>
-        regex.test(targetStr.replace(/\-/g, '')) ? [key] : [],
+        regex.test(targetStr.replace(/-/g, '')) ? [key] : [],
     );
     if (kinds.length === 0) {
         throw new Error(
@@ -174,7 +174,7 @@ export const GameEventEmitter = {
    */
     getListenersArray(kind, target) {
         if (!listeners[kind] || Object.entries(places).flatMap(([key, regex]) =>
-            regex.test(target.replace(/\-/g, '')) ? [key] : [],
+            regex.test(target.replace(/-/g, '')) ? [key] : [],
         ).length === 0) {
             throw new Error('Invalid kind or target');
         }

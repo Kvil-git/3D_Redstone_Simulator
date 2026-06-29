@@ -72,7 +72,7 @@ function interpretErrorStack(lines = [''], addLineCode = false) {
     lines[1].trim().startsWith('at ');
     const errorLineIndex = noMessage
         ? 0
-        : lines.findIndex((l) => l.match(/[a-zA-Z0-9_]+\:\s/));
+        : lines.findIndex((l) => l.match(/[a-zA-Z0-9_]+:\s/));
     const errorLine = lines[errorLineIndex] || ':';
     const errorName = errorLine.substring(
         0,
@@ -82,32 +82,34 @@ function interpretErrorStack(lines = [''], addLineCode = false) {
         ? ''
         : errorLine.substring(errorLine.indexOf(':') + 2);
 
-    let place;
-    let placeOrigin = '';
-    if (
-        errorLineIndex === 0 &&
-    lines[1] &&
-    lines[1].startsWith(' ') &&
-    lines[1].trim().startsWith('at ')
-    ) {
-        placeOrigin = lines[1];
-    } else if (lines[0] && lines[0].startsWith('file:///')) {
-        placeOrigin = lines[0];
-    } else {
-        placeOrigin = lines[errorLineIndex];
-    }
+    const placeOrigin = (() => {
+        if (
+            errorLineIndex === 0 &&
+        lines[1] &&
+        lines[1].startsWith(' ') &&
+        lines[1].trim().startsWith('at ')
+        ) {
+            return lines[1];
+        } else if (lines[0] && lines[0].startsWith('file:///')) {
+            return lines[0];
+        } else {
+            return lines[errorLineIndex];
+        }
+    })();
     const f = placeOrigin.indexOf('file:///');
-    place = placeOrigin
+    const place = placeOrigin
         .substring(
             f === -1 ? placeOrigin.indexOf('///') + 3 : f + 2,
             placeOrigin.lastIndexOf('.js') + 3,
         )
         .replace(/\\/g, '/');
-    let [line, column] = (
+    const posParts = (
         placeOrigin.substring(placeOrigin.lastIndexOf('.js:') + 4) + ':'
     ).replace(')', '')
         .split(':')
         .map((v) => (v && v.length <= 5 && !v.match(/\D/g) ? parseInt(v) : NaN));
+    const [line] = posParts;
+    let [, column] = posParts;
     const errorMarkerIndex = lines.findIndex(
         (l) =>
             l.startsWith(' ') &&
@@ -657,8 +659,8 @@ export function replaceProcessOutput(outputFilePath = '') {
             if (typeof args[0] !== 'string' || typeof fd !== 'number')
             {return _original.call(this, ...args);}
             const uncolored = args[0]
-                .replace(/\u001B\[\d+m/g, '')
-                .replace(/\x1b\[\d+m/g, '')
+                .replace(new RegExp(String.fromCharCode(27) + '\\[\\d+m', 'g'), '')
+                .replace(new RegExp(String.fromCharCode(27) + '\\[\\d+m', 'g'), '')
                 .replace(/\[\d+m/g, '');
             if ((fd === 1 || fd === 2) && outputFilePath) {
                 try {

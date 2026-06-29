@@ -40,8 +40,7 @@ function augmentProcessWrite(outputFilePath, ...args) {
                 continue;
             }
             if (['source', 'src', 'self'].includes(outputFilePath)) {
-                if (s.endsWith('index.js')) {
-                }
+                if (s.endsWith('index.js')) { /* skip self */ }
                 continue;
             }
             if (!outputRecord[outputFilePath]) {
@@ -50,7 +49,7 @@ function augmentProcessWrite(outputFilePath, ...args) {
                     fs.writeFileSync(outputFilePath, '', 'utf-8');
                 }
             }
-            const save = removeColor ? text.replace(/\x1B\[\d+m/g, '') : text;
+            const save = removeColor ? text.replace(new RegExp(String.fromCharCode(27) + '\\[\\d+m', 'g'), '') : text;
             fs.appendFileSync(
                 outputFilePath,
                 outputFilePath.endsWith('.json') || outputFilePath.endsWith('.jsonl')

@@ -57,7 +57,7 @@ describe('loadServerChunkState', () => {
             expect(loaded.entities).toBeUndefined();
             expect(loaded.inside).toBeUndefined();
         } finally {
-            try { fs.unlinkSync(p); } catch {}
+            try { fs.unlinkSync(p); } catch { /* ignore cleanup error */ }
         }
     });
 });

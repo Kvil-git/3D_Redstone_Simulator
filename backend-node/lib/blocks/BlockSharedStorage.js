@@ -66,7 +66,7 @@ async function initializeTextures(obj, resetCache = false) {
         let arr = recursivelySearchForTexture(obj);
         if (!arr || !arr.size) {
             arr = new Set();
-            const possibilities = [`${name.replace(/\_/g, '-')}.png`, `${name.replace(/\-/g, '_')}.png`].flatMap(name => [['backend', 'data', 'images', name], ['frontend', 'assets', 'textures', name]]);
+            const possibilities = [`${name.replace(/_/g, '-')}.png`, `${name.replace(/-/g, '_')}.png`].flatMap(name => [['backend', 'data', 'images', name], ['frontend', 'assets', 'textures', name]]);
             for (const parts of possibilities) {
                 const possiblePath = getProjectFolderPath(...parts);
                 const stat = await asyncTryCatchNull(fs.promises.stat(possiblePath));
@@ -231,7 +231,7 @@ export async function registerBlockNamingData(data) {
             }
             if (item.id === data.id || item.key === data.key) {
                 for (const key in state) {
-                    if (!data.hasOwnProperty(key) || ['key', 'id', 'updated', 'created'].includes(key) || key.startsWith('_')) {
+                    if (!Object.prototype.hasOwnProperty.call(data, key) || ['key', 'id', 'updated', 'created'].includes(key) || key.startsWith('_')) {
                         continue;
                     }
                     state[key] = data[key];

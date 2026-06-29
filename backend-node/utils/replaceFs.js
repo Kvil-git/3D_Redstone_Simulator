@@ -98,11 +98,11 @@ function localNormalizeFilePath(filePath, asRelative = true) {
 
 export default function replaceFs() {
     // @ts-ignore
-    global.fs = fs;
+    globalThis.fs = fs;
     // @ts-ignore
-    global.path = path;
+    globalThis.path = path;
     // @ts-ignore
-    global.child_process = child_process;
+    globalThis.child_process = child_process;
 
     /** @type {any} */
     const cache = replaceFs;
@@ -136,11 +136,11 @@ export default function replaceFs() {
     try {
     // @ts-ignore
         fs.statSync = wrapSyncFsOp.bind(fs, methods._ss);
-    } catch (err) {}
+    } catch (err) { /* ignore */ }
     try {
     // @ts-ignore
         fs.promises.stat = wrapAsyncFsOp.bind(fs.promises, methods._s);
-    } catch (err) {}
+    } catch (err) { /* ignore */ }
 
     const ls = logStarts;
     const le = logErrors;

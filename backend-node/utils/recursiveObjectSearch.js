@@ -28,7 +28,7 @@ export function recursiveObjectSearch(obj, selector, list = [], maxDepth = 3) {
         throw new Error('Invalid selector type');
     }
     for (const key in obj) {
-        if (!obj.hasOwnProperty(key)) {continue;}
+        if (!Object.prototype.hasOwnProperty.call(obj, key)) {continue;}
         const value = obj[key];
         const veredict = selector(key, value);
         if (veredict) {

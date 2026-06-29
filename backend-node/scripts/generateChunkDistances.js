@@ -89,7 +89,7 @@ export function createChunkDistanceStaticFiles(result) {
         fs.writeFileSync(target, buffer);
         console.log('Wrote', buffer.byteLength, 'bytes (', Math.floor(buffer.byteLength / 1024), 'KB) to target file:', target);
     }
-    console.log('Chunk distance files created', amount == 0 ? 'nothing' : amount, 'files in:', prefix);
+    console.log('Chunk distance files created', amount === 0 ? 'nothing' : amount, 'files in:', prefix);
 }
 
 createChunkDistanceStaticFiles(generateChunkDistanceSequence(32));

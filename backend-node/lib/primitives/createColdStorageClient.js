@@ -79,7 +79,7 @@ export async function createColdStorageClient(
  * }} - A single file storage object with methods to get, load, and save data.
  */
 export function createSingleFileStorage(type) {
-    const root = `${backendPath}/data/c-${type}.json`;
+    const root = `${dataFolderPath}/c-${type}.json`;
     return {
         latest: {
             data: undefined,
@@ -140,7 +140,7 @@ export function createSingleFileStorage(type) {
  * }} - A multiple file storage object with methods to get, list, load, and save data.
  */
 export function createMultipleFileStorage(type) {
-    const root = `${backendPath}/data/c-${type}`;
+    const root = `${dataFolderPath}/c-${type}`;
     return {
         latest: {},
         async get(name, prop, strict = false, reload = false) {

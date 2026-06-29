@@ -24,7 +24,7 @@ function cleanPlayersDir() {
                 const stat = fs.statSync(full);
                 if (stat.isFile()) {fs.unlinkSync(full);}
                 else if (stat.isDirectory()) {fs.rmSync(full, { recursive: true, force: true });}
-            } catch {}
+            } catch { /* ignore cleanup error */ }
         }
     }
 }

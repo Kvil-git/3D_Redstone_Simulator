@@ -18,7 +18,7 @@ afterEach(() => {
         if (fs.existsSync(dir)) {
             for (const entry of fs.readdirSync(dir)) {
                 const f = path.join(dir, entry);
-                try { fs.unlinkSync(f); } catch {}
+                try { fs.unlinkSync(f); } catch { /* ignore cleanup error */ }
             }
         }
     }
