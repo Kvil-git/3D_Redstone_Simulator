@@ -127,28 +127,28 @@ async function processServerChunkResponse(responses, c = []) {
         chunk.cz = c[2];
       }
     }
-    for (let y in chunk.blocks) {
-      if (y && (typeof y === 'string'||typeof y === 'integer')) {
-        y = chunk.blocks[y];
-      }
-      if (y && typeof y === 'object' && y instanceof Array && y.length === 4 && y.every(i => !isNaN(i))) {
-        c.push([chunk.cx * 16 + Number(y[0]), chunk.cy * 16 + Number(y[1]), chunk.cz * 16 + Number(y[2]), y[3]]);
+    const chunkBlocks = [];
+    for (const yKey in chunk.blocks) {
+      const blocksAtY = chunk.blocks[yKey];
+      if (blocksAtY instanceof Array && blocksAtY.length === 4 && blocksAtY.every(i => !isNaN(i))) {
+        chunkBlocks.push([chunk.cx * 16 + Number(blocksAtY[0]), chunk.cy * 16 + Number(blocksAtY[1]), chunk.cz * 16 + Number(blocksAtY[2]), blocksAtY[3]]);
         continue;
       }
-      for (const x in chunk.blocks[y]) {
-        for (const z in chunk.blocks[y][x]) {
-          const id = chunk.blocks[y][x][z];
+      for (const x in blocksAtY) {
+        for (const z in blocksAtY[x]) {
+          const id = blocksAtY[x][z];
           if (id === 0 || id === null || id === undefined || id === false) {
             continue;
           }
-          c.push([chunk.cx * 16 + Number(x), chunk.cy * 16 + Number(y), chunk.cz * 16 + Number(z), id]);
+          chunkBlocks.push([chunk.cx * 16 + Number(x), chunk.cy * 16 + Number(yKey), chunk.cz * 16 + Number(z), id]);
         }
       }
     }
-    console.log('Initializing chunk at', chunk.cx, chunk.cy, chunk.cz, 'with', c.length, 'blocks');
+    c.push(...chunkBlocks);
+    console.log('Initializing chunk at', chunk.cx, chunk.cy, chunk.cz, 'with', chunkBlocks.length, 'blocks');
     const instance = WorldHandler.getChunk(chunk.cx, chunk.cy, chunk.cz, true);
 
-    for (const [x,y,z,bid] of c) {
+    for (const [x,y,z,bid] of chunkBlocks) {
       if (isNaN(x) || isNaN(y) || isNaN(z) || isNaN(bid)) {
         console.warn('Skipping invalid block data in chunk response:', {x,y,z,bid});
         continue;
