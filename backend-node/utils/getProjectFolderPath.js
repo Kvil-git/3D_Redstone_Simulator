@@ -48,7 +48,7 @@ export function isValidProjectPath(folder) {
  * Get this project's root folder path.
  */
 export function getProjectFolderPath(...extraPaths) {
-  if (extraPaths.length <= 0 || typeof extraPaths[0] !== "string") {
+  if (extraPaths.length > 0 && typeof extraPaths[0] !== "string") {
     throw new Error("Invalid project folder path: The first argument must be a valid subdirectory name");
   }
   if (!selfProjectPath) {

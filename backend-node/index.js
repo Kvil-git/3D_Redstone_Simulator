@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import path from "node:path";
 import http from "node:http";
 import process from "node:process";
 import child_process from "node:child_process";
@@ -66,6 +67,7 @@ if (!host || !port) {
 console.log("Process", process.pid, "binding to:", `http://${url}`, "...");
 
 const mimeLookup = getMimeLookupRecord();
+const projectRootPath = getProjectFolderPath();
 
 async function handleRequest(req, res) {
   const url = req.url.toLowerCase().startsWith("/3d-redstone-simulator")
@@ -160,7 +162,7 @@ const server = http.createServer((req, res) => {
         !data.path.includes("/../")
       ) {
         const q = data.path.indexOf("?");
-        let target = data.path.substring(0, q === -1 ? data.path.length : q);
+        let target = path.join(projectRootPath, data.path.substring(0, q === -1 ? data.path.length : q));
         if (!fs.existsSync(target)) {
           console.log(
             req.method,
