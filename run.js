@@ -1,2 +1,2 @@
 #!/bin/bash
-node backend/index.js
+node backend-node/index.js
