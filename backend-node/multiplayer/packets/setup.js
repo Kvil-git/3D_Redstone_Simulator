@@ -153,6 +153,7 @@ export default async function setup(payload, ctx) {
   }
   setupCount++;
   return {
+    status: "success",
     success: true,
     playerId: ctx.playerId,
     cookieId: ctx.cookieId,

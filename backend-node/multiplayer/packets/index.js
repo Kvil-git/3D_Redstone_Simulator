@@ -7,7 +7,6 @@ import spawn from "./spawn.js";
 import world from "./world.js";
 import block from "./block.js";
 import context from "./context.js";
-import { getProjectFolderPath } from "../../utils/getProjectFolderPath.js";
 import { appendFileSync, writeFileSync } from "fs";
 
 const record = {};
@@ -15,7 +14,7 @@ const record = {};
 const logPacketTypes = false;
 const directMode = false;
 
-const backendFolderPath = getProjectFolderPath('backend');
+const handlersDir = new URL('.', import.meta.url).pathname;
 
 /**
  * Routes packets to their handlers.
@@ -30,7 +29,7 @@ export function index(packet, ctx, count, pings) {
     packet.type = "block";
   }
   logPacketTypes && packet.type !== "move" && console.log('[Packet]', packet.type, typeof packet.index==='number'? packet.index : '', "received");
-  const relative = `${backendFolderPath}/multiplayer/packets/${packet.type}.js`;
+  const relative = `${handlersDir}${packet.type}.js`;
   if (typeof record[packet.type]?.handler === "function") {
     return record[packet.type].handler(packet, ctx, count, pings);
   }

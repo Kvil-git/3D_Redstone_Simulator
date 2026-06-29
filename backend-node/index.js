@@ -47,6 +47,7 @@ import { extractArgs } from "./utils/extractArgs.js";
 import { handleRequestUpgrade } from "./multiplayer/handleRequestUpgrade.js";
 import { replaceProcessOutput } from "./utils/replaceProcessOutput.js";
 import getDateTimeString from "./utils/getDateTimeString.js";
+import { index as handlePacket } from "./multiplayer/packets/index.js";
 
 const stopFileExtension = process.platform === "win32" ? ".bat" : "";
 const stopFilePath = `${getProjectFolderPath("backend-data", `stop${stopFileExtension}`)}`;
@@ -133,6 +134,38 @@ async function handleRequest(req, res) {
         res.end();
       });
     return;
+  }
+  if (req.method === "POST" && url === "/backend-php/api/socket/send.php") {
+    return new Promise((resolve) => {
+      const body = [];
+      req
+        .on("data", (chunk) => body.push(chunk))
+        .on("end", async () => {
+          try {
+            const buffer = Buffer.concat(body);
+            const data = JSON.parse(buffer.toString("utf-8"));
+            if (!data || typeof data !== "object" || !data.type) {
+              res.writeHead(400, { "Content-Type": "application/json" });
+              res.end(JSON.stringify({ error: "Invalid data format. Expected JSON object with type field." }));
+              return resolve();
+            }
+            const ctx = {
+              playerId: data.playerId || "",
+              cookieId: data.cookieId || "",
+              sessionId: data.sessionId || "",
+              send: (output) => output,
+            };
+            const result = await handlePacket(data, ctx, 0, 0);
+            res.writeHead(200, { "Content-Type": "application/json" });
+            res.end(JSON.stringify(result || {}));
+          } catch (err) {
+            console.error("Error handling PHP socket request:", err);
+            res.writeHead(500, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({ error: err.message }));
+          }
+          resolve();
+        });
+    });
   }
   res.writeHead(200, {
     "Content-Type": "text/plain",
