@@ -48,6 +48,7 @@ import { handleRequestUpgrade } from "./multiplayer/handleRequestUpgrade.js";
 import { replaceProcessOutput } from "./utils/replaceProcessOutput.js";
 import getDateTimeString from "./utils/getDateTimeString.js";
 import { index as handlePacket } from "./multiplayer/packets/index.js";
+import { loadPlayer } from "./lib/PlayerStorage.js";
 
 const stopFileExtension = process.platform === "win32" ? ".bat" : "";
 const stopFilePath = `${getProjectFolderPath("backend-data", `stop${stopFileExtension}`)}`;
@@ -57,6 +58,18 @@ const stopFileContent = process.platform === "win32"
 
 fs.mkdirSync(getProjectFolderPath("backend-data"), { recursive: true });
 fs.writeFileSync(stopFilePath, stopFileContent, "utf-8");
+
+const blocksDataDir = getProjectFolderPath("backend-data", "blocks");
+const blocksDataFile = getProjectFolderPath("backend-data", "blocks", "ids.jsonl");
+if (!fs.existsSync(blocksDataFile)) {
+  const seedBlocksFile = getProjectFolderPath("frontend", "static", "block-types", "ids.jsonl");
+  if (fs.existsSync(seedBlocksFile)) {
+    fs.mkdirSync(blocksDataDir, { recursive: true });
+    fs.copyFileSync(seedBlocksFile, blocksDataFile);
+    console.log("Seeded block data from", seedBlocksFile);
+  }
+}
+fs.mkdirSync(getProjectFolderPath("frontend", "assets", "blocks"), { recursive: true });
 
 if (!host || !port) {
   console.log(
@@ -135,7 +148,7 @@ async function handleRequest(req, res) {
       });
     return;
   }
-  if (req.method === "POST" && url === "/backend-php/api/socket/send.php") {
+  if (req.method === "POST" && url.split("?")[0] === "/backend-php/api/socket/send.php") {
     return new Promise((resolve) => {
       const body = [];
       req
@@ -149,10 +162,16 @@ async function handleRequest(req, res) {
               res.end(JSON.stringify({ error: "Invalid data format. Expected JSON object with type field." }));
               return resolve();
             }
+            const q = new URL(req.url, "http://localhost").searchParams;
+            if (q.get("playerId")) data.playerId = q.get("playerId");
+            if (q.get("cookieId") && !data.cookieId) data.cookieId = q.get("cookieId");
+            if (q.get("sessionId") && !data.sessionId) data.sessionId = q.get("sessionId");
+            let player = data.playerId ? await loadPlayer(data.playerId) : null;
             const ctx = {
               playerId: data.playerId || "",
               cookieId: data.cookieId || "",
               sessionId: data.sessionId || "",
+              player: player || undefined,
               send: (output) => output,
             };
             const result = await handlePacket(data, ctx, 0, 0);
