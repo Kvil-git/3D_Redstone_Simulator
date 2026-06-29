@@ -40,7 +40,7 @@ export async function sync(payload, ctx) {
       if (!chunk.loaded) {
         await chunk.load();
       }
-      results[id] = { ...chunk.state, id: `c${chunk.id.substring(1)}` };
+      results[id] = { ...chunk.state, id: `c${chunk.id.substring(1)}`, chunkId: `c${chunk.id.substring(1)}` };
       continue;
     }
     if (id.startsWith('r')) {
