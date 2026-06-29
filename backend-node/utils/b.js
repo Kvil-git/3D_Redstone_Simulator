@@ -4,10 +4,10 @@
  * @param {number} t
  */
 export function b(i, j, t) {
-  if (typeof i !== 'number' || typeof j !== 'number' || isNaN(i) || isNaN(j) || isNaN(t) || i + j + t === Infinity) {
-    throw new Error(`Invalid parameters: ${JSON.stringify([i, j, t])}`);
-  }
-  return i + (j - i) * t;
+    if (typeof i !== 'number' || typeof j !== 'number' || isNaN(i) || isNaN(j) || isNaN(t) || i + j + t === Infinity) {
+        throw new Error(`Invalid parameters: ${JSON.stringify([i, j, t])}`);
+    }
+    return i + (j - i) * t;
 }
 /**
  * @param {number} i
@@ -17,16 +17,16 @@ export function b(i, j, t) {
 
 
 export function ib(i, j, k) {
-  if (typeof i !== "number" ||
+    if (typeof i !== 'number' ||
     isNaN(i) ||
-    typeof j !== "number" ||
+    typeof j !== 'number' ||
     isNaN(j) ||
-    typeof k !== "number" ||
+    typeof k !== 'number' ||
     isNaN(k)) {
-    throw new Error(`Invalid parameters: ${JSON.stringify({ i, j, k })}`);
-  }
-  if (j === i) {
-    return 0;
-  }
-  return (k - i) / (j - i);
+        throw new Error(`Invalid parameters: ${JSON.stringify({ i, j, k })}`);
+    }
+    if (j === i) {
+        return 0;
+    }
+    return (k - i) / (j - i);
 }

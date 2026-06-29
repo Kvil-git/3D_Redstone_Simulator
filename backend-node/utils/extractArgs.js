@@ -7,26 +7,26 @@
  * @returns {string[]} - Sequential arguments from the match, or an empty array if not found.
  */
 export function extractArgs(name, offset = 0, argv = []) {
-  if (!argv || !argv?.length) {
-    argv = process.argv;
-  }
-  const list = (
-    typeof name === "string"
-      ? name.split("/")
-      : name instanceof Array
-      ? name
-      : [name]
-  )
-    .flatMap((a) => (a instanceof Array ? a : a ? [String(a)] : []))
-    .flatMap((a) => (a ? [String(a)] : []))
-    .flatMap((a) => (typeof a === "string" && a.trim().length ? [a] : []));
+    if (!argv || !argv?.length) {
+        argv = process.argv;
+    }
+    const list = (
+        typeof name === 'string'
+            ? name.split('/')
+            : name instanceof Array
+                ? name
+                : [name]
+    )
+        .flatMap((a) => (a instanceof Array ? a : a ? [String(a)] : []))
+        .flatMap((a) => (a ? [String(a)] : []))
+        .flatMap((a) => (typeof a === 'string' && a.trim().length ? [a] : []));
 
-  const i = list.map((elem) => argv.indexOf(elem)).find((i) => i !== -1);
-  if (typeof i !== "number" || isNaN(i)) {
-    return [];
-  }
-  if (offset < 0) {
-    return argv.splice(Math.max(0, i + offset), - offset);
-  }
-  return argv.splice(i, 1 + offset);
+    const i = list.map((elem) => argv.indexOf(elem)).find((i) => i !== -1);
+    if (typeof i !== 'number' || isNaN(i)) {
+        return [];
+    }
+    if (offset < 0) {
+        return argv.splice(Math.max(0, i + offset), - offset);
+    }
+    return argv.splice(i, 1 + offset);
 }

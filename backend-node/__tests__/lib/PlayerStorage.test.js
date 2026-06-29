@@ -22,8 +22,8 @@ function cleanPlayersDir() {
             const full = path.join(dir, entry);
             try {
                 const stat = fs.statSync(full);
-                if (stat.isFile()) fs.unlinkSync(full);
-                else if (stat.isDirectory()) fs.rmSync(full, { recursive: true, force: true });
+                if (stat.isFile()) {fs.unlinkSync(full);}
+                else if (stat.isDirectory()) {fs.rmSync(full, { recursive: true, force: true });}
             } catch {}
         }
     }
@@ -31,7 +31,7 @@ function cleanPlayersDir() {
 
 jest.unstable_mockModule('../../utils/getProjectFolderPath.js', () => ({
     getProjectFolderPath: jest.fn((...parts) => {
-        if (parts.length > 0) return path.join(tempDir, ...parts);
+        if (parts.length > 0) {return path.join(tempDir, ...parts);}
         return tempDir;
     }),
 }));

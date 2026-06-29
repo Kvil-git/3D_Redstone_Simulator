@@ -8,46 +8,46 @@
  * @returns {string} Returns the formatted date-time string based on input parameters.
  */
 export default function getDateTimeString(
-  date = new Date(),
-  hourOffset = NaN,
-  excludeMs = true,
-  excludeOffset = true
+    date = new Date(),
+    hourOffset = NaN,
+    excludeMs = true,
+    excludeOffset = true,
 ) {
-  // Create a new date object based on the input
-  const d = new Date(date instanceof Date ? date.getTime() : date || null);
+    // Create a new date object based on the input
+    const d = new Date(date instanceof Date ? date.getTime() : date || null);
 
-  // Set the hour offset if not provided or is invalid
-  if (typeof hourOffset !== "number" || isNaN(hourOffset)) {
-    hourOffset = -d.getTimezoneOffset() / 60;
-  }
+    // Set the hour offset if not provided or is invalid
+    if (typeof hourOffset !== 'number' || isNaN(hourOffset)) {
+        hourOffset = -d.getTimezoneOffset() / 60;
+    }
 
-  // Adjust the date based on the hour offset
-  d.setTime(d.getTime() + hourOffset * 60 * 60 * 1000);
+    // Adjust the date based on the hour offset
+    d.setTime(d.getTime() + hourOffset * 60 * 60 * 1000);
 
-  // Generate the date-time string without milliseconds
-  const dateTimeString = d
-    .toISOString()
-    .substring(0, excludeMs ? 19 : 23)
-    .replace("T", " ");
+    // Generate the date-time string without milliseconds
+    const dateTimeString = d
+        .toISOString()
+        .substring(0, excludeMs ? 19 : 23)
+        .replace('T', ' ');
 
-  // Return the formatted date-time string without timezone offset if required
-  if (excludeOffset) {
-    return dateTimeString;
-  }
+    // Return the formatted date-time string without timezone offset if required
+    if (excludeOffset) {
+        return dateTimeString;
+    }
 
-  // Calculate timezone hours and minutes for output
-  const tzHours = Math.floor(Math.abs(hourOffset)).toString().padStart(2, "0");
-  const tzMinutes = (Math.floor(Math.abs(hourOffset) / 60) % 60)
-    .toString()
-    .padStart(2, "0");
+    // Calculate timezone hours and minutes for output
+    const tzHours = Math.floor(Math.abs(hourOffset)).toString().padStart(2, '0');
+    const tzMinutes = (Math.floor(Math.abs(hourOffset) / 60) % 60)
+        .toString()
+        .padStart(2, '0');
 
-  // Return the final formatted date-time string with timezone offset
-  return (
-    dateTimeString +
-    " " +
-    (hourOffset >= 0 ? "+" : "-") +
+    // Return the final formatted date-time string with timezone offset
+    return (
+        dateTimeString +
+    ' ' +
+    (hourOffset >= 0 ? '+' : '-') +
     tzHours +
-    ":" +
+    ':' +
     tzMinutes
-  );
+    );
 }

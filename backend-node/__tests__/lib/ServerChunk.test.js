@@ -17,7 +17,7 @@ afterAll(() => {
 
 jest.unstable_mockModule('../../utils/getProjectFolderPath.js', () => ({
     getProjectFolderPath: jest.fn((...parts) => {
-        if (parts.length > 0) return path.join(tempDir, ...parts);
+        if (parts.length > 0) {return path.join(tempDir, ...parts);}
         return tempDir;
     }),
 }));

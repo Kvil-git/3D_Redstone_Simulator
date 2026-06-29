@@ -1,20 +1,20 @@
-import context from "../multiplayer/packets/context.js";
+import context from '../multiplayer/packets/context.js';
 
 const places = {
-  section: /^[a-z]{3}$/,
-  chunk: /^c\d+\/\d+\/\d+$/,
-  position: /^\d+,\d+,\d+$/,
-  distance: /^(\d+(\.\d+)?),(\d+(\.\d+)?),(\d+(\.\d+)?),(\d+(\.\d+)?)$/,
+    section: /^[a-z]{3}$/,
+    chunk: /^c\d+\/\d+\/\d+$/,
+    position: /^\d+,\d+,\d+$/,
+    distance: /^(\d+(\.\d+)?),(\d+(\.\d+)?),(\d+(\.\d+)?),(\d+(\.\d+)?)$/,
 };
 
 /** @type {Partial<Record<GameEventPlaceType, {[target: string]: CallbackContextType[]}>>} */
 const rec = {};
 
 const listeners = {
-  message: { ...rec },
-  action: { ...rec },
-  chunk: { ...rec },
-  entity: { ...rec },
+    message: { ...rec },
+    action: { ...rec },
+    chunk: { ...rec },
+    entity: { ...rec },
 };
 
 /**
@@ -39,51 +39,51 @@ const listeners = {
  * @throws {Error} If the callback throws an error.
  */
 export function dispatch(kind, target, data) {
-  const regionRecord = listeners[kind];
-  if (!regionRecord) {
-    return false;
-  }
-  const targets = (target instanceof Array ? target : [target]).filter(
-    (a) => regionRecord[a]
-  );
-  for (const target of targets) {
-    /** @type {CallbackContextType[]} */
-    const contexts = regionRecord[target] || [];
-
-    for (const context of contexts) {
-      try {
-        /** @type {any} */
-        const result = context.callback(data, context);
-        context.count++;
-        context.data = data;
-        if (result === true) {
-          return true;
-        }
-        if (result === false) {
-          context.stop();
-          continue;
-        }
-        if (result === null || result === undefined) {
-          continue;
-        }
-        throw new Error(
-          `Unexpected callback result: ${JSON.stringify(
-            result instanceof Error ? result.message : result
-          )}`
-        );
-      } catch (err) {
-        console.log("Error handling event listener callback:", err);
-        console.log("(Disabling callback because of error)");
-        try {
-          context.stop();
-        } catch (err) {
-          // Ignore
-        }
-        throw err;
-      }
+    const regionRecord = listeners[kind];
+    if (!regionRecord) {
+        return false;
     }
-  }
-  return false;
+    const targets = (target instanceof Array ? target : [target]).filter(
+        (a) => regionRecord[a],
+    );
+    for (const target of targets) {
+    /** @type {CallbackContextType[]} */
+        const contexts = regionRecord[target] || [];
+
+        for (const context of contexts) {
+            try {
+                /** @type {any} */
+                const result = context.callback(data, context);
+                context.count++;
+                context.data = data;
+                if (result === true) {
+                    return true;
+                }
+                if (result === false) {
+                    context.stop();
+                    continue;
+                }
+                if (result === null || result === undefined) {
+                    continue;
+                }
+                throw new Error(
+                    `Unexpected callback result: ${JSON.stringify(
+                        result instanceof Error ? result.message : result,
+                    )}`,
+                );
+            } catch (err) {
+                console.log('Error handling event listener callback:', err);
+                console.log('(Disabling callback because of error)');
+                try {
+                    context.stop();
+                } catch (err) {
+                    // Ignore
+                }
+                throw err;
+            }
+        }
+    }
+    return false;
 }
 
 /**
@@ -95,114 +95,114 @@ export function dispatch(kind, target, data) {
  * @returns {CallbackContextType[]} The list of contexts that were added or removed.
  */
 function operate(kind, place, callback, remove = false) {
-  if (kind instanceof Array) {
-    return kind.map((a) => operate(a, place, callback, remove)).flat();
-  }
-  if (
-    place instanceof Array &&
+    if (kind instanceof Array) {
+        return kind.map((a) => operate(a, place, callback, remove)).flat();
+    }
+    if (
+        place instanceof Array &&
     place.length > 0 &&
-    typeof place[0] === "string"
-  ) {
-    return place.map((a) => operate(kind, a, callback, remove)).flat();
-  }
-  const regionRecord = listeners[kind];
-  if (!regionRecord) {
-    throw new Error(`Invalid type: ${JSON.stringify(kind)}`);
-  }
-  if (
-    place instanceof Array &&
+    typeof place[0] === 'string'
+    ) {
+        return place.map((a) => operate(kind, a, callback, remove)).flat();
+    }
+    const regionRecord = listeners[kind];
+    if (!regionRecord) {
+        throw new Error(`Invalid type: ${JSON.stringify(kind)}`);
+    }
+    if (
+        place instanceof Array &&
     place.length >= 3 &&
-    typeof place[0] === "number" &&
-    typeof place[1] === "number" &&
-    typeof place[2] === "number"
-  ) {
-    if (place.length === 4) {
-      place = place.map((a) => parseFloat(a.toFixed(5)).toString()).join(",");
-    } else {
-      place = place
-        .slice(0, 3)
-        .map((a) => Math.floor(a).toString())
-        .join(",");
+    typeof place[0] === 'number' &&
+    typeof place[1] === 'number' &&
+    typeof place[2] === 'number'
+    ) {
+        if (place.length === 4) {
+            place = place.map((a) => parseFloat(a.toFixed(5)).toString()).join(',');
+        } else {
+            place = place
+                .slice(0, 3)
+                .map((a) => Math.floor(a).toString())
+                .join(',');
+        }
     }
-  }
-  const targetStr = String(place);
-  const kinds = Object.entries(places).flatMap(([key, regex]) =>
-    regex.test(targetStr.replace(/\-/g, "")) ? [key] : []
-  );
-  if (kinds.length === 0) {
-    throw new Error(
-      `Invalid id format: ${JSON.stringify(place)} (no place matched)`
+    const targetStr = String(place);
+    const kinds = Object.entries(places).flatMap(([key, regex]) =>
+        regex.test(targetStr.replace(/\-/g, '')) ? [key] : [],
     );
-  }
-  /** @type {any} */
-  let contexts = [];
-  for (const type of kinds) {
-    const list = regionRecord[targetStr] || (regionRecord[targetStr] = []);
-    const i = list.findIndex(
-      (e) => e.target === place && e.callback === callback
-    );
-    if (remove && i !== -1) {
-      contexts.push(...list.splice(i, 1));
-    } else if (!remove && i === -1) {
-      const context = {
-        kind,
-        target: place,
-        type,
-        count: 0,
-        data: undefined,
-        callback,
-        stop: function stop(record, target) {
-          if (!record[target]) {
-            throw new Error("Callback already disabled");
-          }
-          delete record[target];
-        }.bind(null, regionRecord, targetStr),
-      };
-      contexts.push(context);
-      list.push(context);
+    if (kinds.length === 0) {
+        throw new Error(
+            `Invalid id format: ${JSON.stringify(place)} (no place matched)`,
+        );
     }
-  }
-  return contexts;
+    /** @type {any} */
+    const contexts = [];
+    for (const type of kinds) {
+        const list = regionRecord[targetStr] || (regionRecord[targetStr] = []);
+        const i = list.findIndex(
+            (e) => e.target === place && e.callback === callback,
+        );
+        if (remove && i !== -1) {
+            contexts.push(...list.splice(i, 1));
+        } else if (!remove && i === -1) {
+            const context = {
+                kind,
+                target: place,
+                type,
+                count: 0,
+                data: undefined,
+                callback,
+                stop: function stop(record, target) {
+                    if (!record[target]) {
+                        throw new Error('Callback already disabled');
+                    }
+                    delete record[target];
+                }.bind(null, regionRecord, targetStr),
+            };
+            contexts.push(context);
+            list.push(context);
+        }
+    }
+    return contexts;
 }
 
 export const GameEventEmitter = {
-  listeners,
+    listeners,
 
-  /**
-   * @param {GameEventKind} kind 
-   * @param {string} target 
+    /**
+   * @param {GameEventKind} kind
+   * @param {string} target
    */
-  getListenersArray(kind, target) {
-    if (!listeners[kind] || Object.entries(places).flatMap(([key, regex]) =>
-      regex.test(target.replace(/\-/g, "")) ? [key] : []
-    ).length === 0) {
-      throw new Error('Invalid kind or target');
-    }
-    return (
-      listeners[kind][target] || (listeners[kind][target] = [])
-    );
-  },
+    getListenersArray(kind, target) {
+        if (!listeners[kind] || Object.entries(places).flatMap(([key, regex]) =>
+            regex.test(target.replace(/\-/g, '')) ? [key] : [],
+        ).length === 0) {
+            throw new Error('Invalid kind or target');
+        }
+        return (
+            listeners[kind][target] || (listeners[kind][target] = [])
+        );
+    },
 
-  dispatch,
+    dispatch,
 
-  /**
+    /**
    * Registers a new callback function on a specific server chunk
    * @param {Parameters<typeof operate>[0]} kind
    * @param {Parameters<typeof operate>[1]} place
    * @param {Parameters<typeof operate>[2]} callback
    * @returns {ReturnType<typeof operate>}
    */
-  on(kind, place, callback) {
-    return operate(kind, place, callback, false);
-  },
+    on(kind, place, callback) {
+        return operate(kind, place, callback, false);
+    },
 
-  /**
+    /**
    * @param {Parameters<typeof operate>[0]} kind
    * @param {Parameters<typeof operate>[1]} place
    * @param {Parameters<typeof operate>[2]} callback
    * @returns {ReturnType<typeof operate>}
    */
-  off(kind, place, callback) {
-    return operate(kind, place, callback, true);
-  },
+    off(kind, place, callback) {
+        return operate(kind, place, callback, true);
+    },
 };
