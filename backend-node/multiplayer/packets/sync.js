@@ -11,7 +11,7 @@ export async function sync(payload, ctx) {
   if (!client || typeof client !== "number") {
     throw new Error("Missing or invalid client time");
   }
-  if (!payload.replyId) {
+  if (payload.replyId === undefined || payload.replyId === null) {
     throw new Error("Missing replyId");
   }
   if (!ctx?.player?.id) {
@@ -26,9 +26,11 @@ export async function sync(payload, ctx) {
   if (subs.length) {
     //console.log(`Syncing subjects: ${subs.join(', ')}, client time: ${client}, server time: ${server}, offset: ${((server - client)/1000).toFixed(1)} s`);
   }
-  const results = [];
-  for (const id of subs) {
+  const results = {};
+  for (let id of subs) {
     if (!id) continue;
+    if (typeof id === "object") id = id.id;
+    if (!id || typeof id !== "string") continue;
     if (id.startsWith("b") || id.startsWith("c")) {
       //console.log(`Syncing chunk with id: ${id}`);
       const chunk = ServerChunk.from(id);
@@ -38,7 +40,7 @@ export async function sync(payload, ctx) {
       if (!chunk.loaded) {
         await chunk.load();
       }
-      results.push({ ...chunk.state, id: `c${chunk.id.substring(1)}` });
+      results[id] = { ...chunk.state, id: `c${chunk.id.substring(1)}` };
       continue;
     }
     if (id.startsWith('r')) {
@@ -50,7 +52,7 @@ export async function sync(payload, ctx) {
       if (!region.loaded) {
         await region.load();
       }
-      results.push(region.state);
+      results[id] = region.state;
       continue;
     }
     console.warn(`Unknown subject identifier: ${id}`);
@@ -58,6 +60,6 @@ export async function sync(payload, ctx) {
   return {
     server,
     syncPairs: payload?.last ? ctx.syncPairs : undefined,
-    results,
+    responses: results,
   };
 }

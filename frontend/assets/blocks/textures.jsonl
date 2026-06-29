@@ -1,4 +1,4 @@
-{"file":"textures.jsonl","date":"2026-06-29T07:28:17.511Z","generator":"backend/lib/blocks/BlockSharedStorage.js"},
+{"file":"textures.jsonl","date":"2026-06-29T08:08:37.556Z","generator":"backend/lib/blocks/BlockSharedStorage.js"},
 {"id":1,"key":"STONE","textures":[]},
 {"id":2,"key":"COPPER_ORE","textures":["copper_ore.png"]},
 {"id":3,"key":"WATER","textures":[]},
