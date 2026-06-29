@@ -64,6 +64,11 @@ export default async function context(payload, ctx) {
 
   if (chunks.length) {
     await chunks[0].load();
+  } else {
+    // If no chunks exist, load the first from the original list
+    const fallback = ServerChunk.fromAbsolute(chunksPos[0]);
+    await fallback.load();
+    chunks.push(fallback);
   }
 
   if (regions.length) {
