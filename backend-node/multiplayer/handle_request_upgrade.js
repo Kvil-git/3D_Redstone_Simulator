@@ -5,7 +5,7 @@ import Get_Date_Time_String from '../utils/get_date_time_string.js';
 import path from 'node:path';
 import { Get_Project_Folder_Path } from '../utils/get_project_folder_path.js';
 
-const debug = false;
+const debug = true;
 const write_packet_log = false;
 write_packet_log && fs.writeFileSync('packet.log', '', 'utf8');
 async function index(input, ctx, count, pings) {
@@ -31,7 +31,7 @@ async function index(input, ctx, count, pings) {
 
 // Generate the Sec-WebSocket-Accept key
 function Generate_Accept_Key(key) {
-    const magic_string = '258EAFA5-E914-47DA-95CA-C5B5DA8F6B11';
+    const magic_string = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
     return crypto
         .createHash('sha1')
         .update(key + magic_string)
@@ -43,68 +43,72 @@ let autoload_tmr;
 let context_list = [];
 const autoload_data = {};
 async function Autoload_Tick() {
-
-    autoload_count++;
-    const targets = ['frontend/autoload.js'];
-    let changed = false;
-    for (const target of targets) {
-        const stat = await fs.promises.stat(target);
-        const mtime = Get_Date_Time_String((Math.floor(stat.mtime.getTime() / 1000)) * 1000);
-        const etag = `${target}|${mtime}|${stat.size}`;
-        if (!autoload_data[target]) {
-            autoload_data[target] = {};
+    try {
+        autoload_count++;
+        const targets = ['frontend/autoload.js'];
+        let changed = false;
+        for (const target of targets) {
+            const target_path = Get_Project_Folder_Path(target);
+            const stat = await fs.promises.stat(target_path);
+            const mtime = Get_Date_Time_String((Math.floor(stat.mtime.getTime() / 1000)) * 1000);
+            const etag = `${target}|${mtime}|${stat.size}`;
+            if (!autoload_data[target]) {
+                autoload_data[target] = {};
+            }
+            if (autoload_data[target] && autoload_data[target].etag === etag) {
+                autoload_data[target].changed = false;
+                continue;
+            }
+            autoload_data[target].etag = etag;
+            autoload_data[target].changed = true;
+            autoload_data[target].mtime = mtime;
+            autoload_data[target].text = await fs.promises.readFile(target_path, 'utf-8');
+            changed = true;
         }
-        if (autoload_data[target] && autoload_data[target].etag === etag) {
-            autoload_data[target].changed = false;
-            continue;
+        const now = Math.floor(new Date().getTime() / 1000);
+        if (!autoload_data.time) {
+            autoload_data.time = now;
+            changed = true;
         }
-        autoload_data[target].etag = etag;
-        autoload_data[target].changed = true;
-        autoload_data[target].mtime = mtime;
-        autoload_data[target].text = await fs.promises.readFile(target, 'utf-8');
-        changed = true;
-    }
-    const now = Math.floor(new Date().getTime() / 1000);
-    if (!autoload_data.time) {
-        autoload_data.time = now;
-        changed = true;
-    }
-    if (!changed) {
-        return;
-    }
-    autoload_data.time = now;
-    const all = targets.map(target => [target, autoload_data[target].text, autoload_data[target].changed]);
-    const data = Object.fromEntries(all);
-    const etag = all.map(a => autoload_data[a[0]].etag).join(',');
-    for (const context of context_list) {
-        if (!context.autoloadStart) {
-            context.autoloadStart = now;
-        }
-        if (now - context.autoloadStart < 2000) {
-            continue;
-        }
-        if (context.autoloadEtag === etag) {
-            continue;
-        }
-        context.autoloadEtag = etag;
-        context.send({
-            type: 'autoload',
-            prefix: '/3D-Redstone-Simulator/',
-            data,
-            etag,
-        });
-    }
-    if (autoload_count > 20) {
-        autoload_count = 0;
-        clearInterval(autoload_tmr);
-        autoload_tmr = null;
-        if (!context_list.length) {
+        if (!changed) {
             return;
         }
-        if (!autoload_tmr) {
-            console.log('Restarting autoload timer');
-            autoload_tmr = setInterval(Autoload_Tick, 500);
+        autoload_data.time = now;
+        const all = targets.map(target => [target, autoload_data[target].text, autoload_data[target].changed]);
+        const data = Object.fromEntries(all);
+        const etag = all.map(a => autoload_data[a[0]].etag).join(',');
+        for (const context of context_list) {
+            if (!context.autoloadStart) {
+                context.autoloadStart = now;
+            }
+            if (now - context.autoloadStart < 2000) {
+                continue;
+            }
+            if (context.autoloadEtag === etag) {
+                continue;
+            }
+            context.autoloadEtag = etag;
+            context.send({
+                type: 'autoload',
+                prefix: '/3D-Redstone-Simulator/',
+                data,
+                etag,
+            });
         }
+        if (autoload_count > 20) {
+            autoload_count = 0;
+            clearInterval(autoload_tmr);
+            autoload_tmr = null;
+            if (!context_list.length) {
+                return;
+            }
+            if (!autoload_tmr) {
+                console.log('Restarting autoload timer');
+                autoload_tmr = setInterval(Autoload_Tick, 500);
+            }
+        }
+    } catch (err) {
+        console.error('Autoload tick error:', err);
     }
 }
 
@@ -155,7 +159,7 @@ export async function Handle_Request_Upgrade(req, socket, head, error) {
 
     socket.on('close', (evt) => {
         context_list = context_list.filter(c => c !== context);
-        debug && console.log('Socket close event');
+        debug && console.log('Socket close event', evt?.code || '(no code)', evt?.reason || '(no reason)');
         if (has_processed_close === false) {
             console.log('[Socket] Sending close packet at 159');
             has_processed_close = true;
@@ -200,7 +204,7 @@ export async function Handle_Request_Upgrade(req, socket, head, error) {
     });
 
     socket.on('end', () => {
-        debug && console.log('Socket end event');
+        debug && console.log('Socket end event, writable:', socket.writable, 'readable:', socket.readable);
         context_list = context_list.filter(c => c !== context);
         if (has_processed_close === false) {
             //console.log("[Socket] Sending close packet");
@@ -220,15 +224,21 @@ export async function Handle_Request_Upgrade(req, socket, head, error) {
 
     if (req.headers['upgrade'] !== 'websocket') {
         debug && console.log('Socket invalid header:', req.headers['upgrade']);
-        return error('WebSocket connection failed: Upgrade header invalid');
+        const err = new Error('WebSocket connection failed: Upgrade header invalid');
+        error(err);
+        err.handled = true;
+        throw err;
     }
 
     const accept = req.headers['sec-websocket-key'];
     if (!accept) {
         debug && console.log('Socket missing accept header:', accept);
-        return error(
+        const err = new Error(
             'WebSocket connection failed: Sec-WebSocket-Key header missing',
         );
+        error(err);
+        err.handled = true;
+        throw err;
     }
 
     const Watch_Dog_Handler = () => {
@@ -626,19 +636,18 @@ export async function Handle_Request_Upgrade(req, socket, head, error) {
 
     try {
         const accept_key = Generate_Accept_Key(accept);
-        const response_headers = [
-            'HTTP/1.1 101 Switching Protocols',
-            'Upgrade: websocket',
-            'Connection: Upgrade',
-            `Sec-WebSocket-Accept: ${accept_key}`,
-        ];
-        // console.log("Using the following headers for WebSocket handshake:", response_headers);
+        debug && console.log('Generated accept key:', accept_key);
+        const response = 'HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept_key + '\r\n\r\n';
+        debug && console.log('Response bytes (hex):', Buffer.from(response, 'utf-8').toString('hex'));
 
-        socket.write(response_headers.join('\r\n') + '\r\n\r\n');
+        socket.write(response);
 
         debug && console.log('WebSocket switching protocol header sent');
     } catch (err) {
         console.error('Error during WebSocket handshake:', err);
-        return error('WebSocket handshake failed');
+        const e = new Error('WebSocket handshake failed');
+        e.handled = true;
+        error(e);
+        throw e;
     }
 }

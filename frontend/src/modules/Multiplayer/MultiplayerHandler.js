@@ -36,7 +36,7 @@ export class MultiplayerHandler {
   }
 
   static reset() {
-    if (!(this instanceof MultiplayerHandler)) {
+    if (this !== MultiplayerHandler) {
       console.warn("MultiplayerHandler.reset() should be called on the class, not on an instance");
     }
     this.socketType = getPreferredSocketType();

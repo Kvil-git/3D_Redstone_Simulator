@@ -48,6 +48,20 @@ import { Handle_Request_Upgrade } from './multiplayer/handle_request_upgrade.js'
 // import { Replace_Process_Output } from './utils/replace_process_output.js';
 import Get_Date_Time_String from './utils/get_date_time_string.js';
 
+process.on('unhandledRejection', (reason, _promise) => {
+    console.error('[FATAL] Unhandled promise rejection:', reason);
+    if (reason instanceof Error) {
+        console.error('[FATAL] Stack:', reason.stack);
+    }
+    process.exit(1);
+});
+
+process.on('uncaughtException', (err) => {
+    console.error('[FATAL] Uncaught exception:', err);
+    console.error('[FATAL] Stack:', err.stack);
+    process.exit(1);
+});
+
 const stop_file_extension = process.platform === 'win32' ? '.bat' : '';
 const stop_file_path = `${Get_Project_Folder_Path('backend-data', `stop${stop_file_extension}`)}`;
 const stop_file_content = process.platform === 'win32'
@@ -163,8 +177,7 @@ function Exec_Safe(...args) {
     }
 }
 
-const server = http.createServer((req, res) => {
-    // console.log("Handling", req.method, req.url);
+function OnRequest(req, res) {
     Handle_Request(req, res)
         .then((data) => {
             if (
@@ -250,10 +263,11 @@ const server = http.createServer((req, res) => {
                 () => res.end(`${err.name}: ${err.message}`),
             );
         });
-});
+}
 
-server.on('upgrade', function (request, socket, head) {
-    /** @type {Parameters<typeof Handle_Request_Upgrade>[3]} */
+const server = http.createServer(OnRequest);
+
+function OnUpgrade(request, socket, head) {
     const On_Error = (err) => {
         if (err === 'Socket from request ended') {
             console.log('[Noop] Socket from request ended', socket.writable ? '(still writable)' : socket.readable ? '(still readable)' : '');
@@ -306,9 +320,13 @@ server.on('upgrade', function (request, socket, head) {
     };
     Handle_Request_Upgrade(request, socket, head, On_Error)
         .then(() => {
-            console.log('Upgrade request handled');
+            console.log('WebSocket upgrade succeeded');
         })
         .catch((err) => {
+            if (err.handled) {
+                console.log('WebSocket upgrade denied:', err.message);
+                return;
+            }
             console.log('Error in upgrade handler:', err);
             try {
                 const response = [
@@ -325,7 +343,9 @@ server.on('upgrade', function (request, socket, head) {
                 console.error('Error sending upgrade response:', err);
             }
         });
-});
+}
+
+server.on('upgrade', OnUpgrade);
 
 server.on('error', (err) => {
     console.log('Failed to listen to host', host, 'on port', port, 'with error:');
@@ -340,20 +360,40 @@ server.on('error', (err) => {
     }
 });
 
-server.listen(parseInt(String(port)), host === 'localhost' ? '127.0.0.1' : host, async () => {
-    console.log(`Started listening successfully on ${host}:${port}`);
-    const backend_files = await fs.promises.readdir(Get_Project_Folder_Path('backend-data'));
-    for (const file of backend_files) {
-        if (file === 'pid.txt' || file === 'server.pid' || /^pid-\d+-port-\d+\.log$/.test(file)) {
-            try {
-                await fs.promises.unlink(Get_Project_Folder_Path('backend-data', file));
-                console.log('Removed file:', file);
-            } catch (err) {
-                console.error('Failed to remove file:', file, err);
+const portNum = parseInt(String(port));
+
+function startServer(address) {
+    server.listen(portNum, address, async () => {
+        console.log(`Started listening successfully on ${address}:${port}`);
+        const backend_files = await fs.promises.readdir(Get_Project_Folder_Path('backend-data'));
+        for (const file of backend_files) {
+            if (file === 'pid.txt' || file === 'server.pid' || /^pid-\d+-port-\d+\.log$/.test(file)) {
+                try {
+                    await fs.promises.unlink(Get_Project_Folder_Path('backend-data', file));
+                    console.log('Removed file:', file);
+                } catch (err) {
+                    console.error('Failed to remove file:', file, err);
+                }
             }
         }
-    }
-    await fs.promises.writeFile(Get_Project_Folder_Path('backend-data', 'pid.txt'), `${process.pid} ${host}:${port}`, 'utf-8');
-    const file_path = Get_Project_Folder_Path('backend-data', `pid-${process.pid}-port-${port}.log`);
-    await fs.promises.writeFile(file_path, `Process ${process.pid} started listening to http://${host}:${port}/ on ${Get_Date_Time_String()} running from ${process.cwd()} with the following program arguments:\n${process.argv.join(' ')}\n`, 'utf-8');
-});
+        await fs.promises.writeFile(Get_Project_Folder_Path('backend-data', 'pid.txt'), `${process.pid} ${host}:${port}`, 'utf-8');
+        const file_path = Get_Project_Folder_Path('backend-data', `pid-${process.pid}-port-${port}.log`);
+        await fs.promises.writeFile(file_path, `Process ${process.pid} started listening to http://${host}:${port}/ on ${Get_Date_Time_String()} running from ${process.cwd()} with the following program arguments:\n${process.argv.join(' ')}\n`, 'utf-8');
+    });
+}
+
+if (host === 'localhost') {
+    startServer('127.0.0.1');
+    const ipv6Server = http.createServer(OnRequest);
+    ipv6Server.on('upgrade', OnUpgrade);
+    ipv6Server.on('error', (err) => {
+        if (err.code === 'EADDRINUSE' || err.code === 'EAFNOSUPPORT') {
+            console.log('Could not start IPv6 listener (non-fatal):', err.code);
+        } else {
+            console.error('IPv6 listener error:', err);
+        }
+    });
+    ipv6Server.listen(portNum, '::1');
+} else {
+    startServer(host);
+}

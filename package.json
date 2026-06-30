@@ -36,5 +36,8 @@
     "eslint-formatter-compact": "^9.0.1",
     "jest": "^29.7.0",
     "nodemon": "^3.0.1"
+  },
+  "dependencies": {
+    "ws": "^8.21.0"
   }
 }

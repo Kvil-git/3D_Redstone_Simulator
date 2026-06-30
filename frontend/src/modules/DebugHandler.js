@@ -17,47 +17,6 @@ import { get, set } from "../world/WorldHandler.js";
  */
 export async function reliveWorld(cx, cy, cz, range = 2) {
     console.log('Relive disabled');
-    return;
-    const blockEventList = await getHistoryAroundPosition(cx, cy, cz, range);
-    console.log('There are', blockEventList.length, 'block history lists');
-    // Create event list
-    const events = [];
-    for (const block of blockEventList) {
-        for (const history of block.history) {
-            events.push({
-                date: history.date,
-                id: history.id,
-                actor: history.actor,
-                x: block.x,
-                y: block.y,
-                z: block.z,
-            });
-        }
-    }
-    events.sort((a, b) => a.date > b.date ? 1 : (a.date < b.date ? -1 : 0));
-    console.log(events);
-    if (events.length <= 0) {
-        console.log('There are no events and relive world cannot continue');
-        return;
-    }
-    // Hide the world
-    for (const block of blockEventList) {
-        set(block.x, block.y, block.z, 0);
-    }
-    // Recreate the world
-    for (const { x, y, z, id } of events) {
-        const current = get(x, y, z);
-        if (id === 0 && current === null) {
-            console.log('Skipped same event at', x, y, z);
-            continue;
-        }
-        if (id !== 0 && current && current.id === id) {
-            console.log('Skipped same event at', x, y, z);
-            continue;
-        }
-        set(x, y, z, id);
-        await new Promise(resolve => setTimeout(resolve, 30));
-    }
 }
 
 /**
