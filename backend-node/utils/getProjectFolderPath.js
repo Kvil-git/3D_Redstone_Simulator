@@ -9,7 +9,6 @@ let selfProjectPath = "";
  */
 export function isValidProjectPath(folder) {
   const requiredFiles = ["package.json", "README.md", ".gitignore"];
-  const requiredDirs = ["backend", "frontend"];
 
   // Check required files
   for (const file of requiredFiles) {
@@ -24,18 +23,22 @@ export function isValidProjectPath(folder) {
     }
   }
 
-  // Check required directories
-  for (const dir of requiredDirs) {
+  // Check that at least one backend variant exists
+  const backendVariants = ["backend", "backend-node", "backend-php"];
+  const backendExists = backendVariants.some(dir => {
     const dirPath = path.join(folder, dir);
-    if (!fs.existsSync(dirPath) || !fs.statSync(dirPath).isDirectory()) {
-      return false;
-    }
+    if (!fs.existsSync(dirPath) || !fs.statSync(dirPath).isDirectory()) return false;
+    return fs.readdirSync(dirPath).length > 0;
+  });
+  if (!backendExists) return false;
 
-    const children = fs.readdirSync(dirPath);
-    if (children.length === 0) {
-      // Check if the folder has children
-      return false;
-    }
+  // Check frontend directory exists
+  const frontendPath = path.join(folder, "frontend");
+  if (!fs.existsSync(frontendPath) || !fs.statSync(frontendPath).isDirectory()) {
+    return false;
+  }
+  if (fs.readdirSync(frontendPath).length === 0) {
+    return false;
   }
 
   return true;
@@ -45,8 +48,8 @@ export function isValidProjectPath(folder) {
  * Get this project's root folder path.
  */
 export function getProjectFolderPath(...extraPaths) {
-  if (extraPaths.length <= 0 || typeof extraPaths[0] !== "string" || (extraPaths[0] !== "backend-data")) {
-    throw new Error("Invalid project folder path: The first argument must be 'backend'");
+  if (extraPaths.length > 0 && typeof extraPaths[0] !== "string") {
+    throw new Error("Invalid project folder path: The first argument must be a valid subdirectory name");
   }
   if (!selfProjectPath) {
     const script = path.resolve(process.cwd(), process.argv[1]);

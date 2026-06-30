@@ -302,6 +302,20 @@ export class ServerChunk {
   async load(forceRefresh = false) {
     console.log('Loading chunk', this.id);
     const loaded = await chunkStore.load(this, forceRefresh);
+    if (!this.state.blocks || Object.keys(this.state.blocks).length === 0) {
+      console.log('Generating terrain for chunk', this.id);
+      this.state.blocks = {};
+      for (let x = 0; x < 16; x++) {
+        for (let z = 0; z < 16; z++) {
+          const ry = String(0);
+          const rx = String(x);
+          const rz = String(z);
+          if (!this.state.blocks[ry]) this.state.blocks[ry] = {};
+          if (!this.state.blocks[ry][rx]) this.state.blocks[ry][rx] = {};
+          this.state.blocks[ry][rx][rz] = 1;
+        }
+      }
+    }
     if (this.cx === 0 && this.cy === 0 && this.cz === 0) {
       console.log('Loaded chunk', this.id, 'with', Object.keys(this.state.blocks || {}).length, 'columns of blocks');
     }

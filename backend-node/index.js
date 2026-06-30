@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import path from "node:path";
 import http from "node:http";
 import process from "node:process";
 import child_process from "node:child_process";
@@ -46,6 +47,8 @@ import { extractArgs } from "./utils/extractArgs.js";
 import { handleRequestUpgrade } from "./multiplayer/handleRequestUpgrade.js";
 import { replaceProcessOutput } from "./utils/replaceProcessOutput.js";
 import getDateTimeString from "./utils/getDateTimeString.js";
+import { index as handlePacket } from "./multiplayer/packets/index.js";
+import { loadPlayer } from "./lib/PlayerStorage.js";
 
 const stopFileExtension = process.platform === "win32" ? ".bat" : "";
 const stopFilePath = `${getProjectFolderPath("backend-data", `stop${stopFileExtension}`)}`;
@@ -53,7 +56,20 @@ const stopFileContent = process.platform === "win32"
   ? `taskkill /PID ${process.pid} /F\n`
   : `kill ${process.pid}\n`;
 
+fs.mkdirSync(getProjectFolderPath("backend-data"), { recursive: true });
 fs.writeFileSync(stopFilePath, stopFileContent, "utf-8");
+
+const blocksDataDir = getProjectFolderPath("backend-data", "blocks");
+const blocksDataFile = getProjectFolderPath("backend-data", "blocks", "ids.jsonl");
+if (!fs.existsSync(blocksDataFile)) {
+  const seedBlocksFile = getProjectFolderPath("frontend", "static", "block-types", "ids.jsonl");
+  if (fs.existsSync(seedBlocksFile)) {
+    fs.mkdirSync(blocksDataDir, { recursive: true });
+    fs.copyFileSync(seedBlocksFile, blocksDataFile);
+    console.log("Seeded block data from", seedBlocksFile);
+  }
+}
+fs.mkdirSync(getProjectFolderPath("frontend", "assets", "blocks"), { recursive: true });
 
 if (!host || !port) {
   console.log(
@@ -65,6 +81,7 @@ if (!host || !port) {
 console.log("Process", process.pid, "binding to:", `http://${url}`, "...");
 
 const mimeLookup = getMimeLookupRecord();
+const projectRootPath = getProjectFolderPath();
 
 async function handleRequest(req, res) {
   const url = req.url.toLowerCase().startsWith("/3d-redstone-simulator")
@@ -131,6 +148,44 @@ async function handleRequest(req, res) {
       });
     return;
   }
+  if (req.method === "POST" && url.split("?")[0] === "/backend-php/api/socket/send.php") {
+    return new Promise((resolve) => {
+      const body = [];
+      req
+        .on("data", (chunk) => body.push(chunk))
+        .on("end", async () => {
+          try {
+            const buffer = Buffer.concat(body);
+            const data = JSON.parse(buffer.toString("utf-8"));
+            if (!data || typeof data !== "object" || !data.type) {
+              res.writeHead(400, { "Content-Type": "application/json" });
+              res.end(JSON.stringify({ error: "Invalid data format. Expected JSON object with type field." }));
+              return resolve();
+            }
+            const q = new URL(req.url, "http://localhost").searchParams;
+            if (q.get("playerId")) data.playerId = q.get("playerId");
+            if (q.get("cookieId") && !data.cookieId) data.cookieId = q.get("cookieId");
+            if (q.get("sessionId") && !data.sessionId) data.sessionId = q.get("sessionId");
+            let player = data.playerId ? await loadPlayer(data.playerId) : null;
+            const ctx = {
+              playerId: data.playerId || "",
+              cookieId: data.cookieId || "",
+              sessionId: data.sessionId || "",
+              player: player || undefined,
+              send: (output) => output,
+            };
+            const result = await handlePacket(data, ctx, 0, 0);
+            res.writeHead(200, { "Content-Type": "application/json" });
+            res.end(JSON.stringify(result || {}));
+          } catch (err) {
+            console.error("Error handling PHP socket request:", err);
+            res.writeHead(500, { "Content-Type": "application/json" });
+            res.end(JSON.stringify({ error: err.message }));
+          }
+          resolve();
+        });
+    });
+  }
   res.writeHead(200, {
     "Content-Type": "text/plain",
   });
@@ -159,7 +214,7 @@ const server = http.createServer((req, res) => {
         !data.path.includes("/../")
       ) {
         const q = data.path.indexOf("?");
-        let target = data.path.substring(0, q === -1 ? data.path.length : q);
+        let target = path.join(projectRootPath, data.path.substring(0, q === -1 ? data.path.length : q));
         if (!fs.existsSync(target)) {
           console.log(
             req.method,

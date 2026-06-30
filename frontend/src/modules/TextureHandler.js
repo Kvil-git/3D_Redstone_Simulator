@@ -230,7 +230,7 @@ export async function loadTextures() {
     if (flags.pendingMeshUpdates && flags.pendingMeshUpdates.length > 0) {
       console.log("Processing pending mesh updates after texture load...");
       flags.pendingMeshUpdates.forEach(chunk => {
-        chunk.parent = GraphicsHandler.scene;
+        chunk.scene = GraphicsHandler.scene;
         console.log(`Requesting mesh update for chunk ${chunk.cx},${chunk.cy},${chunk.cz} after texture load`);
         chunk.requestMeshUpdate();
       });
