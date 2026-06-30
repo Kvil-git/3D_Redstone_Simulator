@@ -2,10 +2,12 @@
   "name": "3d-redstone-simulator",
   "version": "0.8.0",
   "description": "A project to simulate minecraft in the browser with the boolean logic mechanic (redstone) as close as we can get to the original game.",
-  "main": "static-server.js",
+  "main": "backend-node/index.js",
   "scripts": {
-    "dev": "node backend/index.js --path frontend",
-    "start": "node backend/index.js"
+    "dev": "node backend-node/index.js --path frontend",
+    "start": "node backend-node/index.js",
+    "test": "node --experimental-vm-modules node_modules/.bin/jest",
+    "lint": "eslint backend-node/"
   },
   "repository": {
     "type": "git",
@@ -29,6 +31,10 @@
     "url": "https://github.com/GuilhermeRossato/3D-Redstone-Simulator/issues"
   },
   "homepage": "https://github.com/GuilhermeRossato/3D-Redstone-Simulator#readme",
-  "devDependencies": {},
+  "devDependencies": {
+    "eslint": "^9.0.0",
+    "jest": "^29.7.0",
+    "nodemon": "^3.0.1"
+  },
   "dependencies": {}
 }
