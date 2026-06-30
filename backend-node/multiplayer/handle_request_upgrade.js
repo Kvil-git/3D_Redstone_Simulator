@@ -224,15 +224,21 @@ export async function Handle_Request_Upgrade(req, socket, head, error) {
 
     if (req.headers['upgrade'] !== 'websocket') {
         debug && console.log('Socket invalid header:', req.headers['upgrade']);
-        return error('WebSocket connection failed: Upgrade header invalid');
+        const err = new Error('WebSocket connection failed: Upgrade header invalid');
+        error(err);
+        err.handled = true;
+        throw err;
     }
 
     const accept = req.headers['sec-websocket-key'];
     if (!accept) {
         debug && console.log('Socket missing accept header:', accept);
-        return error(
+        const err = new Error(
             'WebSocket connection failed: Sec-WebSocket-Key header missing',
         );
+        error(err);
+        err.handled = true;
+        throw err;
     }
 
     const Watch_Dog_Handler = () => {
@@ -630,19 +636,14 @@ export async function Handle_Request_Upgrade(req, socket, head, error) {
 
     try {
         const accept_key = Generate_Accept_Key(accept);
-        const response_headers = [
-            'HTTP/1.1 101 Switching Protocols',
-            'Upgrade: websocket',
-            'Connection: Upgrade',
-            `Sec-WebSocket-Accept: ${accept_key}`,
-        ];
-        // console.log("Using the following headers for WebSocket handshake:", response_headers);
+        const response = 'HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept_key + '\r\n\r\n';
 
-        socket.write(response_headers.join('\r\n') + '\r\n\r\n');
-
-        debug && console.log('WebSocket switching protocol header sent');
+        socket.write(response);
     } catch (err) {
         console.error('Error during WebSocket handshake:', err);
-        return error('WebSocket handshake failed');
+        const e = new Error('WebSocket handshake failed');
+        e.handled = true;
+        error(e);
+        throw e;
     }
 }
