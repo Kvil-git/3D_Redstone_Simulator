@@ -43,68 +43,72 @@ let autoload_tmr;
 let context_list = [];
 const autoload_data = {};
 async function Autoload_Tick() {
-
-    autoload_count++;
-    const targets = ['frontend/autoload.js'];
-    let changed = false;
-    for (const target of targets) {
-        const stat = await fs.promises.stat(target);
-        const mtime = Get_Date_Time_String((Math.floor(stat.mtime.getTime() / 1000)) * 1000);
-        const etag = `${target}|${mtime}|${stat.size}`;
-        if (!autoload_data[target]) {
-            autoload_data[target] = {};
+    try {
+        autoload_count++;
+        const targets = ['frontend/autoload.js'];
+        let changed = false;
+        for (const target of targets) {
+            const target_path = Get_Project_Folder_Path(target);
+            const stat = await fs.promises.stat(target_path);
+            const mtime = Get_Date_Time_String((Math.floor(stat.mtime.getTime() / 1000)) * 1000);
+            const etag = `${target}|${mtime}|${stat.size}`;
+            if (!autoload_data[target]) {
+                autoload_data[target] = {};
+            }
+            if (autoload_data[target] && autoload_data[target].etag === etag) {
+                autoload_data[target].changed = false;
+                continue;
+            }
+            autoload_data[target].etag = etag;
+            autoload_data[target].changed = true;
+            autoload_data[target].mtime = mtime;
+            autoload_data[target].text = await fs.promises.readFile(target_path, 'utf-8');
+            changed = true;
         }
-        if (autoload_data[target] && autoload_data[target].etag === etag) {
-            autoload_data[target].changed = false;
-            continue;
+        const now = Math.floor(new Date().getTime() / 1000);
+        if (!autoload_data.time) {
+            autoload_data.time = now;
+            changed = true;
         }
-        autoload_data[target].etag = etag;
-        autoload_data[target].changed = true;
-        autoload_data[target].mtime = mtime;
-        autoload_data[target].text = await fs.promises.readFile(target, 'utf-8');
-        changed = true;
-    }
-    const now = Math.floor(new Date().getTime() / 1000);
-    if (!autoload_data.time) {
-        autoload_data.time = now;
-        changed = true;
-    }
-    if (!changed) {
-        return;
-    }
-    autoload_data.time = now;
-    const all = targets.map(target => [target, autoload_data[target].text, autoload_data[target].changed]);
-    const data = Object.fromEntries(all);
-    const etag = all.map(a => autoload_data[a[0]].etag).join(',');
-    for (const context of context_list) {
-        if (!context.autoloadStart) {
-            context.autoloadStart = now;
-        }
-        if (now - context.autoloadStart < 2000) {
-            continue;
-        }
-        if (context.autoloadEtag === etag) {
-            continue;
-        }
-        context.autoloadEtag = etag;
-        context.send({
-            type: 'autoload',
-            prefix: '/3D-Redstone-Simulator/',
-            data,
-            etag,
-        });
-    }
-    if (autoload_count > 20) {
-        autoload_count = 0;
-        clearInterval(autoload_tmr);
-        autoload_tmr = null;
-        if (!context_list.length) {
+        if (!changed) {
             return;
         }
-        if (!autoload_tmr) {
-            console.log('Restarting autoload timer');
-            autoload_tmr = setInterval(Autoload_Tick, 500);
+        autoload_data.time = now;
+        const all = targets.map(target => [target, autoload_data[target].text, autoload_data[target].changed]);
+        const data = Object.fromEntries(all);
+        const etag = all.map(a => autoload_data[a[0]].etag).join(',');
+        for (const context of context_list) {
+            if (!context.autoloadStart) {
+                context.autoloadStart = now;
+            }
+            if (now - context.autoloadStart < 2000) {
+                continue;
+            }
+            if (context.autoloadEtag === etag) {
+                continue;
+            }
+            context.autoloadEtag = etag;
+            context.send({
+                type: 'autoload',
+                prefix: '/3D-Redstone-Simulator/',
+                data,
+                etag,
+            });
         }
+        if (autoload_count > 20) {
+            autoload_count = 0;
+            clearInterval(autoload_tmr);
+            autoload_tmr = null;
+            if (!context_list.length) {
+                return;
+            }
+            if (!autoload_tmr) {
+                console.log('Restarting autoload timer');
+                autoload_tmr = setInterval(Autoload_Tick, 500);
+            }
+        }
+    } catch (err) {
+        console.error('Autoload tick error:', err);
     }
 }
 
