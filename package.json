@@ -7,7 +7,8 @@
     "dev": "node backend-node/index.js --path frontend",
     "start": "node backend-node/index.js",
     "test": "node --experimental-vm-modules node_modules/.bin/jest",
-    "lint": "eslint backend-node/"
+    "lint": "eslint backend-node/",
+    "lint:frontend": "eslint frontend/src/ frontend/autoload.js frontend/service-worker.js frontend/static/chunk-offsets.js"
   },
   "repository": {
     "type": "git",
@@ -34,7 +35,9 @@
   "devDependencies": {
     "eslint": "^9.0.0",
     "eslint-formatter-compact": "^9.0.1",
+    "globals": "^17.7.0",
     "jest": "^29.7.0",
+    "jest-environment-jsdom": "^30.4.1",
     "nodemon": "^3.0.1"
   },
   "dependencies": {

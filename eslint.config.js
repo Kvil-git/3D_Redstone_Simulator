@@ -1,4 +1,5 @@
 import js from '@eslint/js';
+import globals from 'globals';
 
 export default [
   js.configs.recommended,
@@ -7,15 +8,10 @@ export default [
       ecmaVersion: 'latest',
       sourceType: 'module',
       globals: {
+        ...globals.browser,
         console: 'readonly',
         process: 'readonly',
         Buffer: 'readonly',
-        setTimeout: 'readonly',
-        clearTimeout: 'readonly',
-        setInterval: 'readonly',
-        clearInterval: 'readonly',
-        fetch: 'readonly',
-        URL: 'readonly',
       },
     },
     rules: {
@@ -46,7 +42,7 @@ export default [
     ignores: [
       'node_modules/',
       'backend-data/',
-      'frontend/',
+      'frontend/src/libs/',
       'test/',
       '*.bat',
     ],
