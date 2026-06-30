@@ -2,47 +2,47 @@
 /**
  * Multiplayer packet handler context object
  * Contains all state and data needed for processing multiplayer packets
- * 
+ *
  * @typedef {Object} PacketHandlerContext
- * 
+ *
  * // Core player and entity data
  * @property {Player} [player] - Current player data object
  * @property {Entity} [entity] - Current entity data object
- * @property {ServerRegion} [region] - Current region instance
- * @property {ServerChunk} [chunk] - Current chunk instance
- * 
+ * @property {Server_Region} [region] - Current region instance
+ * @property {Server_Chunk} [chunk] - Current chunk instance
+ *
  * // Authentication and session data
- * @property {string} [playerId] - Player's primary login code
+ * @property {string} [player_id] - Player's primary login code
  * @property {string} [cookieId] - Browser cookie identifier for persistence
  * @property {string} [pid] - Player ID shorthand reference
- * 
+ *
  * // Timing and synchronization
  * @property {number} [offset] - Client-server time offset in milliseconds
  * @property {number} [setupTime] - Timestamp when context was set up
  * @property {Array<[number, number]>} [syncPairs] - Array of [client, server] time pairs for sync
- * 
+ *
  * // Client state tracking
  * @property {boolean} [unfocused] - Whether client window is unfocused/hidden
  * @property {boolean} [idle] - Whether client is idle/inactive
  * @property {boolean} [loggedIn] - Whether player is currently logged in
- * 
+ *
  * // Communication
  * @property {Function} [send] - Function to send data back to client
- * 
+ *
  * // Spatial tracking
  * @property {Object} [entry] - Region entry data when player enters region
  * @property {number[]} [pose] - Alternative pose reference [x, y, z, rx, ry, rz]
- * 
+ *
  * // Session management
  * @property {boolean} [forceLogoff] - Flag to force logout of existing session
  * @property {WebSocket} [ws] - WebSocket connection reference
  * @property {string} [ip] - Client IP address
  * @property {string} [userAgent] - Client user agent string
- * 
+ *
  * // Event handling
  * @property {Array<Object>} [pendingEvents] - Queue of events to process
  * @property {Map<string, any>} [cache] - Context-specific cache storage
- * 
+ *
  * // Error handling and debugging
  * @property {Array<Error>} [errors] - Collection of errors during processing
  * @property {Object} [debug] - Debug information and flags
@@ -59,7 +59,7 @@
  * @property {string} entity - Associated entity ID
  * @property {string} region - Current region ID
  * @property {number} health - Current health points
- * @property {number} maxHealth - Maximum health points
+ * @property {number} max_health - Maximum health points
  * @property {number} lastLogin - Last login timestamp
  * @property {number} spawned - Spawn timestamp
  * @property {number} despawned - Despawn timestamp
@@ -73,16 +73,16 @@
  * @property {string} name - Entity display name
  * @property {number[]} pose - Entity position and rotation [x, y, z, rx, ry, rz]
  * @property {number} health - Current health points
- * @property {number} maxHealth - Maximum health points
+ * @property {number} max_health - Maximum health points
  * @property {number} spawned - Spawn timestamp
  */
 
 /**
  * Server region instance
- * @typedef {Object} ServerRegion
+ * @typedef {Object} Server_Region
  * @property {string} id - Region identifier
  * @property {number} rx - Region X coordinate
- * @property {number} ry - Region Y coordinate  
+ * @property {number} ry - Region Y coordinate
  * @property {number} rz - Region Z coordinate
  * @property {boolean} loaded - Whether region is loaded
  * @property {Object} state - Region state data
@@ -96,7 +96,7 @@
 
 /**
  * Server chunk instance
- * @typedef {Object} ServerChunk
+ * @typedef {Object} Server_Chunk
  * @property {string} id - Chunk identifier
  * @property {number} cx - Chunk X coordinate
  * @property {number} cy - Chunk Y coordinate
