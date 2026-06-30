@@ -1,6 +1,6 @@
 import * as THREE from '../libs/three.module.js';
 import { scene } from '../modules/GraphicsHandler.js';
-import { g } from '../utils/g.js';
+import { Set_Global } from '../utils/g.js';
 const textureLoader = new THREE.TextureLoader();
 const playerTextureRecord = {};
 
@@ -84,7 +84,7 @@ export function applyPlayerPose(group, player, x, y, z, yaw, pitch) {
 
     group.position.set(x, y-22/16, z);
 
-    g("group", group);
+    Set_Global("group", group);
 
     if (typeof group.userData.yaw !== 'number') {
       group.userData.yaw = yaw;
@@ -143,7 +143,7 @@ export function applyPlayerPose(group, player, x, y, z, yaw, pitch) {
   }
 }
 
-g('applyPlayerPose', applyPlayerPose);
+Set_Global('applyPlayerPose', applyPlayerPose);
 
 export async function createPlayerMesh(name) {
   const prefix = '/3D-Redstone-Simulator/frontend/assets/skins';

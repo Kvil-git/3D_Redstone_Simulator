@@ -4,15 +4,15 @@ import * as EntityHandler from "../EntityHandler.js";
 import * as WorldHandler from "../../world/WorldHandler.js";
 import { initializeSocket, sendEvent } from "./SocketHandler.js";
 import { createSnackbarAlert } from "../../utils/createSnackbarAlert.js";
-import { g } from "../../utils/g.js";
-import { sleep } from "../../utils/sleep.js";
+import { Set_Global } from "../../utils/g.js";
+import { Sleep } from "../../utils/sleep.js";
 import { scene } from "../GraphicsHandler.js";
 import { setDebugInfo } from "../../foreground/DebugInfo.js";
 
 setDebugInfo("MultiplayerHandler");
 
 let clist = [];
-g("clist", clist);
+Set_Global("clist", clist);
 
 export const flags = {
   connected: false,
@@ -106,7 +106,7 @@ export async function load() {
   return flags.active;
 }
 
-g("processServerChunkResponse", processServerChunkResponse);
+Set_Global("processServerChunkResponse", processServerChunkResponse);
 
 async function processServerChunkResponse(responses, c = []) {
   console.log('Processing chunk response', responses);
@@ -385,7 +385,7 @@ async function performLogin() {
 
   if (pkt?.code === 'already-logged-in') {
     //snack("You are already logged in...");
-    await sleep(2000);
+    await Sleep(2000);
   }
 
   if (!pkt || pkt.status !== "success") {
@@ -539,8 +539,8 @@ async function performLogin() {
     spawn.player.regionId = "r0/0,0";
   }
 
-  g("player", (player = spawn.player));
-  g("entity", (entity = spawn.entity));
+  Set_Global("player", (player = spawn.player));
+  Set_Global("entity", (entity = spawn.entity));
   if (spawn.player.regionId) {
     updateLastRegionId(spawn.player.regionId);
   }

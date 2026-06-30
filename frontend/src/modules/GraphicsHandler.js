@@ -1,7 +1,7 @@
 import * as THREE from '../libs/three.module.js';
-import loadTextResource from '../utils/loadTextResource.js';
+import Load_Text_Resource from '../utils/loadTextResource.js';
 import * as TextureHandler from '../modules/TextureHandler.js';
-import { g } from '../utils/g.js';
+import { Set_Global } from '../utils/g.js';
 import AssetLoader from '../classes/AssetLoader.js';
 
 let aaScale = 1;
@@ -71,8 +71,8 @@ export async function load(canvas, gl) {
         throw new Error('Graphics are already loaded');
     }
 
-    g("THREE", THREE);
-    g("canvas", canvas);
+    Set_Global("THREE", THREE);
+    Set_Global("canvas", canvas);
 
     const wrapper = document.querySelector(".background-game-canvas");
     if (!wrapper) {
@@ -81,7 +81,7 @@ export async function load(canvas, gl) {
     wrapper.appendChild(canvas);
 
     camera = new THREE.PerspectiveCamera(75, canvas.width / canvas.height, 0.01, 255);
-    g("camera", camera);
+    Set_Global("camera", camera);
 
     let lastPlayerPose = (sessionStorage.getItem('last-player-pose')||'0').split(',').map(i => parseFloat(i))
     if (lastPlayerPose.length < 3||lastPlayerPose.slice(0, 6).some(num=>isNaN(num))) {
@@ -98,7 +98,7 @@ export async function load(canvas, gl) {
     }
 
     scene = new THREE.Scene();
-    g("scene", scene);
+    Set_Global("scene", scene);
 
     // Add light to the scene
     const ambientLight = new THREE.AmbientLight(0xffffff, 0.5); // Soft white light
@@ -120,7 +120,7 @@ export async function load(canvas, gl) {
     renderer.setClearColor(0x333333, 1);
     renderer.setSize(canvas.width, canvas.height);
 
-    g("renderer", renderer);
+    Set_Global("renderer", renderer);
 
     vertexShader = await AssetLoader.loadText("assets/vertex-shader.glsl");
     fragmentShader = await AssetLoader.loadText("assets/fragment-shader.glsl");

@@ -9,7 +9,7 @@
 // IMPORTS
 import * as TextureHandler from './TextureHandler.js';
 import * as WorldHandler from '../world/WorldHandler.js';
-import { g } from '../utils/g.js';
+import { Set_Global } from '../utils/g.js';
 
 // CONSTANTS
 const HOTBAR_SLOT_COUNT      = 9;
@@ -448,7 +448,7 @@ export function load() {
     has_loaded = true;
     Render_Hotbar();
 
-    g('InventoryHandler', {
+    Set_Global('InventoryHandler', {
         Get_Selected_Block_Id,
         Select_Hotbar_Slot,
         Cycle_Hotbar,

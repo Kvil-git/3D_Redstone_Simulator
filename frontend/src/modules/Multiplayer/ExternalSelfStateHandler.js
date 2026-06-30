@@ -1,4 +1,4 @@
-import { g } from "../../utils/g.js";
+import { Set_Global } from "../../utils/g.js";
 import * as InputHandler from "../InputHandler.js";
 import * as MultiplayerHandler from "./MultiplayerHandler.js";
 import { getPlayerEntityId } from "./MultiplayerHandler.js";
@@ -25,14 +25,14 @@ export function updateLastRegionId(last) {
   lastRegionId = last && typeof last === 'string' ? last : last instanceof Array ? getRegionIdFromPos(last) : '';
 }
 
-g('sendPlayerActionToServerEventually', sendPlayerActionToServerEventually);
+Set_Global('sendPlayerActionToServerEventually', sendPlayerActionToServerEventually);
 
 export async function sendPlayerActionToServerEventually(action) {
   if (MultiplayerHandler.flags.active) {
     playerActionBuffer.push(action);
   }
 }
-g('playerActionBuffer',playerActionBuffer);
+Set_Global('playerActionBuffer',playerActionBuffer);
 
 async function sendPlayerMadeActions() {
   if (playerActionBuffer.length > 1) {

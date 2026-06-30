@@ -1,6 +1,6 @@
 import * as PlayerModel from '../models/PlayerModel.js';
-import { b } from '../utils/bezier.js';
-import { g } from '../utils/g.js';
+import { Linear_Interpolate } from '../utils/bezier.js';
+import { Set_Global } from '../utils/g.js';
 import { scene } from './GraphicsHandler.js';
 
 /**
@@ -15,16 +15,16 @@ import { scene } from './GraphicsHandler.js';
  * @type {Record<string, { punching?: any; group: any; id: string; type: string; target?: PositionTransitionEntry, pose: number[], player?: string, name?: string }>}
  */
 export const entityRecord = {};
-g("entityRecord", entityRecord);
+Set_Global("entityRecord", entityRecord);
 let entities = [];
-g("entities", entities);
+Set_Global("entities", entities);
 
 export function removeAllEntities() {
   for (let i = entities.length - 1; i >= 0; i--) {
     scene.remove(entities[i]);
   }
   entities = [];
-  g("entities", entities);
+  Set_Global("entities", entities);
 }
 
 export function activatePunchAnimation(entityId, target) {
@@ -41,8 +41,8 @@ export function activatePunchAnimation(entityId, target) {
   entity.punching = true;
 }
 
-g('addEntityToScene', addEntityToScene);
-g('entityRecord', entityRecord);
+Set_Global('addEntityToScene', addEntityToScene);
+Set_Global('entityRecord', entityRecord);
 
 async function test() {
   await new Promise(resolve => setTimeout(resolve, 2000));
@@ -60,7 +60,7 @@ async function test() {
       0
     ],
   });
-  g("o", group);
+  Set_Global("o", group);
   //setPlayerPosition([2, 3, -6, -3, 1]);
   window['px'] = 0;
   window['py'] = 0;
@@ -169,7 +169,7 @@ export function removeEntity(entityId) {
   }
   delete entityRecord[entityId];
   entities = entities.filter(entity => entity.id !== entityId);
-  g("entities", entities);
+  Set_Global("entities", entities);
 }
 
 export function update(frame) {
@@ -192,9 +192,9 @@ export function update(frame) {
       const varr = t < 0.33 ? vec.slice(0, 2) : t < 0.66 ? vec.slice(1, 3) : vec.slice(2, 4);
 
       element.rotation.set(
-        b(varr[0][0], varr[1][0], t),
-        b(varr[0][1], varr[1][1], t),
-        b(varr[0][2], varr[1][2], t),
+        Linear_Interpolate(varr[0][0], varr[1][0], t),
+        Linear_Interpolate(varr[0][1], varr[1][1], t),
+        Linear_Interpolate(varr[0][2], varr[1][2], t),
       );
 
       if (t >= 1) {
@@ -223,14 +223,14 @@ export function update(frame) {
       entityRecord[id].target.finished = true;
     }
     // Position
-    const x = b(startPosition.x, endPosition.x, t);
-    const y = b(startPosition.y, endPosition.y, t);
-    const z = b(startPosition.z, endPosition.z, t);
+    const x = Linear_Interpolate(startPosition.x, endPosition.x, t);
+    const y = Linear_Interpolate(startPosition.y, endPosition.y, t);
+    const z = Linear_Interpolate(startPosition.z, endPosition.z, t);
 
     // Rotation
     if (typeof startPosition.pitch === 'number') {
-      const pitch = b(startPosition.pitch, endPosition.pitch, t);
-      const yaw = b(startPosition.yaw, endPosition.yaw, t);
+      const pitch = Linear_Interpolate(startPosition.pitch, endPosition.pitch, t);
+      const yaw = Linear_Interpolate(startPosition.yaw, endPosition.yaw, t);
       PlayerModel.applyPlayerPose(entityRecord[id].group, null, x, y, z, yaw, pitch);
     } else {
       entityRecord[id].group.position.set(x, y, z);

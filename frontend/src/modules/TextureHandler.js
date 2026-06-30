@@ -2,7 +2,7 @@ import { getTextureListFromBlock, FALLBACK_TEXTURE } from './BlockHandler.js';
 import * as THREE from '../libs/three.module.js';
 import * as GraphicsHandler from "./GraphicsHandler.js";
 import * as WorldHandler from "../world/WorldHandler.js";
-import { sleep } from '../utils/sleep.js';
+import { Sleep } from '../utils/sleep.js';
 
 
 export const flags = {
@@ -225,7 +225,7 @@ export async function loadTextures() {
 
     await GraphicsHandler.createBlockMaterial();
     console.log("Textures loaded successfully");
-    await sleep(100); // Allow some time for textures to be used in mesh generation
+    await Sleep(100); // Allow some time for textures to be used in mesh generation
     
     if (flags.pendingMeshUpdates && flags.pendingMeshUpdates.length > 0) {
       console.log("Processing pending mesh updates after texture load...");

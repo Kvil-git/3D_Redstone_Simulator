@@ -1,6 +1,6 @@
 import AssetLoader from '../classes/AssetLoader.js';
 import Chunk from '../classes/world/Chunk.js';
-import { g } from '../utils/g.js';
+import { Set_Global } from '../utils/g.js';
 import { loadWorld } from './loadWorld.js';
 import { scene } from '../modules/GraphicsHandler.js';
 import * as BlockHandler from '../modules/BlockHandler.js';
@@ -13,8 +13,8 @@ export const flags = {
 const chunks = {};
 const chunkList = [];
 
-g('chunks', chunks);
-g('chunkList', chunkList);
+Set_Global('chunks', chunks);
+Set_Global('chunkList', chunkList);
 
 export const blockDefinitions = g("blockDefinitions", {});
 
@@ -215,7 +215,7 @@ export async function loadBlockData() {
     loadBlockTypeListFromLocal();
   }, 250);
 
-  g('blockDefinitions', blockDefinitions);
+  Set_Global('blockDefinitions', blockDefinitions);
 }
 
 function loadBlockTypeListFromLocal() {
@@ -239,8 +239,8 @@ function loadBlockTypeListFromLocal() {
 
 export async function load() {
   await loadBlockData();
-  g('Chunk', Chunk);
-  g('BlockHandler', BlockHandler);
+  Set_Global('Chunk', Chunk);
+  Set_Global('BlockHandler', BlockHandler);
   return await loadWorld();
 }
 

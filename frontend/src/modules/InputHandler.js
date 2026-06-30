@@ -9,7 +9,7 @@ import * as MultiplayerHandler from "./Multiplayer/MultiplayerHandler.js";
 import * as ForegroundHandler from "./ForegroundHandler.js";
 import * as InventoryHandler from "./InventoryHandler.js";
 import { createSnackbarAlert } from "../utils/createSnackbarAlert.js";
-import { g } from "../utils/g.js";
+import { Set_Global } from "../utils/g.js";
 import { flags as initializationFlags } from "../initialization.js";
 
 
@@ -396,7 +396,7 @@ export async function load(canvas, scene, receivedCamera) {
     hasLock: false,
   }
 
-  g("guessMobileControlObj", ctrlType);
+  Set_Global("guessMobileControlObj", ctrlType);
 
   canvas.addEventListener("touchstart", (event) => {
     const touch = event.changedTouches?.[0];
@@ -778,13 +778,13 @@ let nextUpdateAction = null;
 function issueBlockCreationRequest(x, y, z, id) {
   nextUpdateAction = { type: "create", x, y, z, bid: id };
 }
-g("issueBlockCreationRequest", issueBlockCreationRequest);
+Set_Global("issueBlockCreationRequest", issueBlockCreationRequest);
 
 function issueBlockDestructionRequest(x, y, z) {
   nextUpdateAction = { type: "delete", x, y, z };
   selectionBox.visible = false;
 }
-g("issueBlockDestructionRequest", issueBlockDestructionRequest);
+Set_Global("issueBlockDestructionRequest", issueBlockDestructionRequest);
 
 const angleByMovementId = {
   1: Math.PI * 0.5,
@@ -933,4 +933,4 @@ export function setPlayerPosition(position, direction) {
   console.log("Set player position to", x, y, z, "yaw:", yaw, "pitch:", pitch);
 }
 
-g("setPlayerPosition", setPlayerPosition)
+Set_Global("setPlayerPosition", setPlayerPosition)

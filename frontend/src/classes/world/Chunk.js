@@ -5,7 +5,7 @@ import * as BlockHandler from '../../modules/BlockHandler.js';
 import { getMaterial } from '../../modules/GraphicsHandler.js';
 import SIDE_DISPLACEMENT from '../../data/SideDisplacement.js';
 import * as TextureHandler from '../../modules/TextureHandler.js';
-import { g } from '../../utils/g.js';
+import { Set_Global } from '../../utils/g.js';
 import { flags } from '../../initialization.js';
 
 const loadedChunks = [];
@@ -163,7 +163,7 @@ export default class Chunk {
     const get = WorldHandler.get;
     const textureRec = {};
 
-    g("textureRec", textureRec);
+    Set_Global("textureRec", textureRec);
 
     for (let i = this.blockList.length - 1; i >= 0; i--) {
       const block = this.blockList[i];
@@ -327,7 +327,7 @@ export default class Chunk {
 
     /** @type {any} */ // @ts-ignore
     const mesh = new THREE.Mesh(instanced, material);
-    g("mesh", mesh);
+    Set_Global("mesh", mesh);
     mesh.name = `${this.cx}x${this.cy}x${this.cz}`;
     mesh.position.set(this.cx * 16, this.cy * 16, this.cz * 16);
 

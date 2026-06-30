@@ -1,4 +1,4 @@
-import { g } from "../utils/g.js";
+import { Set_Global } from "../utils/g.js";
 import { noise4d } from "../libs/SimplexNoise.js";
 
 export const FALLBACK_TEXTURE = 'unknown.png';
@@ -176,5 +176,5 @@ export function getBlockTexture(block, side) {
   console.log("getBlockTexture result:", { blockId: block?.id, side, texture });
   return texture || FALLBACK_TEXTURE;
 }
-g("getTextureFromBlock", getTextureFromBlock);
-g("getTextureListFromBlock", getTextureListFromBlock);
+Set_Global("getTextureFromBlock", getTextureFromBlock);
+Set_Global("getTextureListFromBlock", getTextureListFromBlock);
