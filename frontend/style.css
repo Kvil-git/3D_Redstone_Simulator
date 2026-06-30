@@ -163,3 +163,117 @@
 	top: 0;
 	left: 0;
 }
+
+.hotbar {
+	position: fixed;
+	bottom: 20px;
+	left: 50%;
+	transform: translateX(-50%);
+	display: flex;
+	gap: 2px;
+	z-index: 50;
+	background: rgba(0, 0, 0, 0.6);
+	padding: 4px 6px;
+	border-radius: 4px;
+	pointer-events: auto;
+	-webkit-user-select: none;
+	-moz-user-select: none;
+	user-select: none;
+}
+
+.hotbar-slot {
+	width: 44px;
+	height: 44px;
+	background: rgba(80, 80, 80, 0.4);
+	border: 2px solid rgba(180, 180, 180, 0.4);
+	border-radius: 2px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+	transition: border-color 0.1s, background 0.1s;
+	pointer-events: auto;
+	position: relative;
+}
+
+.hotbar-slot:hover {
+	background: rgba(120, 120, 120, 0.4);
+}
+
+.hotbar-slot.selected {
+	border-color: #fff;
+	background: rgba(255, 255, 255, 0.15);
+}
+
+.hotbar-slot canvas {
+	pointer-events: none;
+}
+
+.inventory-screen {
+	position: fixed;
+	top: 0;
+	left: 0;
+	width: 100vw;
+	height: 100vh;
+	z-index: 200;
+	background: rgba(0, 0, 0, 0.75);
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: flex-start;
+	padding-top: 30px;
+	pointer-events: auto;
+	-webkit-user-select: none;
+	-moz-user-select: none;
+	user-select: none;
+	overflow-y: auto;
+}
+
+.inventory-header {
+	font-family: Verdana, Geneva, sans-serif;
+	font-size: 32px;
+	color: #ddd;
+	text-shadow: 2px 2px 12px #000;
+	margin-bottom: 20px;
+}
+
+.inventory-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+	gap: 8px;
+	max-width: 800px;
+	width: 90%;
+	padding-bottom: 40px;
+}
+
+.inventory-cell {
+	background: rgba(60, 60, 60, 0.6);
+	border: 2px solid rgba(150, 150, 150, 0.3);
+	border-radius: 4px;
+	padding: 8px;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 6px;
+	cursor: pointer;
+	transition: background 0.15s, border-color 0.15s;
+}
+
+.inventory-cell:hover {
+	background: rgba(100, 100, 100, 0.6);
+	border-color: rgba(200, 200, 200, 0.5);
+}
+
+.inventory-cell canvas {
+	image-rendering: pixelated;
+	image-rendering: crisp-edges;
+}
+
+.inventory-cell-label {
+	font-family: Verdana, Geneva, sans-serif;
+	font-size: 12px;
+	color: #ccc;
+	text-align: center;
+	text-shadow: 1px 1px 4px #000;
+	word-break: break-word;
+}

@@ -20,6 +20,15 @@ export const blockDefinitions = g("blockDefinitions", {});
 
 export function addBlockDefinitions(definitions) {
   for (const [id, data] of Object.entries(definitions)) {
+    const existing = blockDefinitions[id];
+    if (
+      existing &&
+      (!data.textures || (data.textures instanceof Array && data.textures.length === 0)) &&
+      existing.textures instanceof Array &&
+      existing.textures.length > 0
+    ) {
+      data.textures = existing.textures;
+    }
     blockDefinitions[id] = data;
   }
 }
