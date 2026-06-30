@@ -1,4 +1,5 @@
 import { g } from "../utils/g.js";
+import { noise4d } from "../libs/SimplexNoise.js";
 
 export const FALLBACK_TEXTURE = 'unknown.png';
 
@@ -100,6 +101,13 @@ export function getTextureFromBlock(blockData, sideNumber, x = 0, y = 0, z = 0) 
     }
     if (value instanceof Array && value.length === 6 && value[sideNumber]) {
       candidates.push(value[sideNumber]);
+      continue;
+    }
+    if (value instanceof Array && value.length > 0) {
+      const random_index = Math.abs(
+        Math.floor(noise4d(x, y, z, sideNumber) * 1000)
+      ) % value.length;
+      candidates.push(value[random_index]);
       continue;
     }
     if (!(value instanceof Array) && typeof value === 'object') {

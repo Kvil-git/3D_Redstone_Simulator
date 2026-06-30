@@ -1,4 +1,5 @@
 import * as CommandHandler from "./CommandHandler.js";
+import * as InventoryHandler from "./InventoryHandler.js";
 
 export const flags = {
   chatOpened: false,
@@ -63,6 +64,10 @@ export function closeChat() {
 }
 
 export function openChat() {
+  if (InventoryHandler.Is_Inventory_Open()) {
+    InventoryHandler.Close_Inventory();
+  }
+
   ensureFontLoaded('Mojang-Regular.ttf');
   ensureFontLoaded('Mojang-Mono.ttf');
 

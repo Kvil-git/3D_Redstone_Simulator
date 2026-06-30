@@ -7,6 +7,7 @@ import { sendPlayerActionToServerEventually } from "./Multiplayer/ExternalSelfSt
 import { reliveWorld } from "./DebugHandler.js";
 import * as MultiplayerHandler from "./Multiplayer/MultiplayerHandler.js";
 import * as ForegroundHandler from "./ForegroundHandler.js";
+import * as InventoryHandler from "./InventoryHandler.js";
 import { createSnackbarAlert } from "../utils/createSnackbarAlert.js";
 import { g } from "../utils/g.js";
 import { flags as initializationFlags } from "../initialization.js";
@@ -20,7 +21,6 @@ export const yawObject = new THREE.Object3D();
 export const pitchObject = new THREE.Object3D();
 let selectionBox;
 let targetBlock;
-let selectedBlockType = 2;
 
 export const flags = {
   dirty: false,
@@ -557,7 +557,7 @@ export async function load(canvas, scene, receivedCamera) {
     isPointerlocked =
       document.pointerLockElement !== null &&
       document.pointerLockElement !== undefined;
-    if (!isPointerlocked && !ForegroundHandler.flags.chatOpened) {
+    if (!isPointerlocked && !ForegroundHandler.flags.chatOpened && !InventoryHandler.Is_Inventory_Open()) {
       menuOpenTime = Date.now();
       ForegroundHandler.openChat();
     } else if (isPointerlocked) {
@@ -648,13 +648,29 @@ export async function load(canvas, scene, receivedCamera) {
       }
     }
     if (event.code === "Digit1" || event.code === "Numpad1") {
-      selectedBlockType = 1;
+      InventoryHandler.Select_Hotbar_Slot(0);
     } else if (event.code === "Digit2" || event.code === "Numpad2") {
-      selectedBlockType = 2;
+      InventoryHandler.Select_Hotbar_Slot(1);
     } else if (event.code === "Digit3" || event.code === "Numpad3") {
-      selectedBlockType = 3;
+      InventoryHandler.Select_Hotbar_Slot(2);
     } else if (event.code === "Digit4" || event.code === "Numpad4") {
-      selectedBlockType = 4;
+      InventoryHandler.Select_Hotbar_Slot(3);
+    } else if (event.code === "Digit5" || event.code === "Numpad5") {
+      InventoryHandler.Select_Hotbar_Slot(4);
+    } else if (event.code === "Digit6" || event.code === "Numpad6") {
+      InventoryHandler.Select_Hotbar_Slot(5);
+    } else if (event.code === "Digit7" || event.code === "Numpad7") {
+      InventoryHandler.Select_Hotbar_Slot(6);
+    } else if (event.code === "Digit8" || event.code === "Numpad8") {
+      InventoryHandler.Select_Hotbar_Slot(7);
+    } else if (event.code === "Digit9" || event.code === "Numpad9") {
+      InventoryHandler.Select_Hotbar_Slot(8);
+    } else if (event.code === "KeyE") {
+      if (!ForegroundHandler.flags.chatOpened) {
+        InventoryHandler.Toggle_Inventory();
+        event.preventDefault();
+        return;
+      }
     } else if (event.code === "KeyT" || event.code === "KeyI" || (event.code === "KeyC" && event.ctrlKey)) {
       if (isPointerlocked) {
         try {
@@ -697,7 +713,7 @@ export async function load(canvas, scene, receivedCamera) {
         targetBlock.tx + SIDE_DISPLACEMENT[targetBlock.sideId].inverse[0],
         targetBlock.ty + SIDE_DISPLACEMENT[targetBlock.sideId].inverse[1],
         targetBlock.tz + SIDE_DISPLACEMENT[targetBlock.sideId].inverse[2],
-        selectedBlockType
+        InventoryHandler.Get_Selected_Block_Id()
       );
       event.preventDefault();
       return;
@@ -705,7 +721,7 @@ export async function load(canvas, scene, receivedCamera) {
     if (isMiddleClick && targetBlock) {
       const target = get(targetBlock.tx, targetBlock.ty, targetBlock.tz);
       if (target && target.id) {
-        selectedBlockType = target.id;
+        InventoryHandler.Set_Hotbar_Slot_Block(target.id);
       }
       return;
     }
@@ -718,6 +734,20 @@ export async function load(canvas, scene, receivedCamera) {
       event.preventDefault();
     }
   });
+
+  window.addEventListener("wheel", function (event) {
+    if (!isPointerlocked) {
+      return;
+    }
+    if (InventoryHandler.Is_Inventory_Open()) {
+      return;
+    }
+    if (event.deltaY > 0) {
+      InventoryHandler.Cycle_Hotbar(1);
+    } else if (event.deltaY < 0) {
+      InventoryHandler.Cycle_Hotbar(-1);
+    }
+  }, { passive: true });
 
   return { pitchObject, yawObject };
 }

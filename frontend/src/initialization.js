@@ -7,6 +7,7 @@ import * as ForegroundHandler from "./modules/ForegroundHandler.js";
 import * as InputHandler from "./modules/InputHandler.js";
 import * as EntityHandler from "./modules/EntityHandler.js";
 import * as MultiplayerHandler from "./modules/Multiplayer/MultiplayerHandler.js";
+import * as InventoryHandler from "./modules/InventoryHandler.js";
 
 export const flags = {
   finished: false,
@@ -107,6 +108,9 @@ async function initialization() {
 
     setLoadingText("Initializing the GUI");
     await ForegroundHandler.load();
+
+    setLoadingText("Initializing the Inventory");
+    await InventoryHandler.load();
 
     await new Promise((r) => setTimeout(r, 250));
 

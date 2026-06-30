@@ -270,6 +270,60 @@ export function getTexturePositionFromName(textureName) {
   return textureLookup[textureName] || textureLookup[FALLBACK_TEXTURE];
 }
 
+export function Get_Texture_Image(textureName) {
+  const entry = textureLookup[textureName];
+  if (entry) {
+    return entry.image;
+  }
+  const fallback = textureLookup[FALLBACK_TEXTURE];
+  if (fallback) {
+    return fallback.image;
+  }
+  return null;
+}
+
+export function Get_First_Texture_For_Block(blockDef) {
+  if (!blockDef) {
+    return null;
+  }
+  const textures = blockDef.textures;
+  if (textures instanceof Array && textures.length > 0) {
+    const first = textures.find(t => t && typeof t === 'string' && t !== FALLBACK_TEXTURE);
+    if (first) {
+      return first;
+    }
+    return textures[0];
+  }
+  if (blockDef.data && blockDef.data.texture) {
+    const t = blockDef.data.texture;
+    if (typeof t === 'string') {
+      return t;
+    }
+    if (t instanceof Array && t.length > 0) {
+      return t[0];
+    }
+  }
+  return FALLBACK_TEXTURE;
+}
+
+export function Get_Block_Thumbnail(blockDef, size = 32) {
+  const texture_name = Get_First_Texture_For_Block(blockDef);
+  if (!texture_name) {
+    return null;
+  }
+  const img = Get_Texture_Image(texture_name);
+  if (!img) {
+    return null;
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(img, 0, 0, size, size);
+  return canvas;
+}
+
 // For debug
 window['TextureHandler'] = {
   load,
