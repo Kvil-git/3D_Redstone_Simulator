@@ -620,19 +620,12 @@ export function getPlayer() {
 
 
 export function getPreferredSocketType() {
-  const socketType = window.location.search.includes("socket=websocket") ? "websocket" : "php";
-  const preference = window.localStorage.getItem("preferred-socket");
-  if (["php", "websocket"].includes(preference)) {
-    return preference;
-  }
-  return socketType;
+  return "websocket";
 }
 
 export function setPreferredSocketType(socketType) {
-  if (["php", "websocket"].includes(socketType)) {
+  if (socketType === "websocket") {
     window.localStorage.setItem("preferred-socket", socketType);
-  } else {
-    console.warn("Invalid socket type preference:", socketType);
   }
   return socketType;
 }

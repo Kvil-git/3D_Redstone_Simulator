@@ -37,58 +37,6 @@ function getWebsocketEndpoint() {
   return `${protocol}://${host}/3D-Redstone-Simulator`;
 }
 
-async function createPhpSocket() {
-  console.log("Creating PHP socket...");
-  ws = null;
-  const obj = {
-    type: "php",
-    send: async (data, callback) => {
-      if (typeof data === "object") {
-        data = JSON.stringify(data);
-      }
-      // console.log("Sending data through PHP socket:", data);
-      const full = "/3D-Redstone-Simulator/backend-php/api/socket/send.php";
-      const params = [
-        [`playerId`, MultiplayerHandler.playerId],
-        [`cookieId`, MultiplayerHandler.cookieId],
-        [`sessionId`, MultiplayerHandler.sessionId],
-      ].filter(param => param[1]).map(param => `${encodeURIComponent(param[0])}=${encodeURIComponent(param[1])}`);
-      const extra = params.length ? `?${params.join("&")}` : "";
-      const r = await fetch(full + extra, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: data,
-      });
-      const text = await r.text();
-      let obj;
-      try {
-        obj = text.startsWith('{') ? JSON.parse(text) : text;
-        if (typeof obj === "object" && obj !== null && obj.type !== "error" && !obj.error) {
-          if (obj.playerId && obj.playerId !== MultiplayerHandler.playerId) {
-            console.warn("Received player ID in PHP socket response that does not match current player ID:", obj.playerId, MultiplayerHandler.playerId);
-            MultiplayerHandler.playerId = setPlayerId(obj.playerId);
-          } else if (obj.cookieId && obj.cookieId !== MultiplayerHandler.cookieId) {
-            console.warn("Received response from PHP socket without cookie ID or with matching cookie ID, which may cause issues with multiple connections:", obj.cookieId, MultiplayerHandler.cookieId);
-            MultiplayerHandler.cookieId = setCookieId(obj.cookieId);
-          } else if (obj.sessionId && obj.sessionId !== MultiplayerHandler.sessionId) {
-            console.warn("Received response from PHP socket with different session id:", obj.sessionId, MultiplayerHandler.sessionId);
-            MultiplayerHandler.sessionId = setSessionId(obj.sessionId);
-          }
-        }
-      } catch (err) {
-        obj = text;
-      }
-      if (callback) {
-        callback(obj);
-      }
-      return obj;
-    },
-  };
-  return obj;
-}
-
 async function createSocket() {
   let loopCount = 0;
 
@@ -116,16 +64,8 @@ async function createSocket() {
   } else {
     debug && console.log("[D]", "No player ID found when creating socket (sending empty player id)");
   }
-  const prefered = getPreferredSocketType();
-  if (prefered === "php") {
-    debug && console.log("[D]", "Preferred socket type is PHP, using PHP socket");
-    return await createPhpSocket();
-  }
-  if (prefered === "websocket") {
-    debug && console.log("[D]", "Preferred socket type is Websocket, using Websocket");
-    return await createWebsocket();
-  }
-  throw new Error(`Invalid preferred socket type: ${prefered}`);
+  debug && console.log("[D]", "Creating websocket");
+  return await createWebsocket();
 }
 async function createWebsocket() {
 
@@ -144,7 +84,6 @@ async function createWebsocket() {
     ws.onerror = (err) => {
       isSocketClosed = true;
       console.log("Websocket error:", err);
-      setPreferredSocketType("php");
       onSocketClose();
       reject(new Error("Failed to connect to websocket, switched to PHP socket"));
     }
@@ -333,7 +272,7 @@ export async function initializeSocket() {
   try {
     await attemptSocketCreation(true);
   } catch {
-    console.log("Socket connection failed after retrying with PHP socket");
+    console.log("Socket connection failed after retry");
   }
 
   if (!ws) {
