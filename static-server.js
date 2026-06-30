@@ -104,7 +104,7 @@ const mimeLookup = {
 };
 
 function generateAcceptKey(key) {
-  const magicString = "258EAFA5-E914-47DA-95CA-C5B5DA8F6B11";
+  const magicString = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
   const sha1 = crypto.createHash("sha1");
   sha1.update(key + magicString);
   return sha1.digest("base64");

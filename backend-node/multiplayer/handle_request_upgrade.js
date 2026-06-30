@@ -31,7 +31,7 @@ async function index(input, ctx, count, pings) {
 
 // Generate the Sec-WebSocket-Accept key
 function Generate_Accept_Key(key) {
-    const magic_string = '258EAFA5-E914-47DA-95CA-C5B5DA8F6B11';
+    const magic_string = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
     return crypto
         .createHash('sha1')
         .update(key + magic_string)
