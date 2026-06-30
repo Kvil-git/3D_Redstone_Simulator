@@ -1,100 +1,121 @@
 /*
+ * AbstractSetting
+ *
+ * Primitive settings class that other objects can subscribe to for
+ * change notifications.
+ *
+ * Usage:
+ *     (Some Setting class).Attach(this, 'jumpKey');
+ *     When the value of the setting changes, so will the object's
+ *     jumpKey property. If a function is passed as second parameter
+ *     to Attach, each change will call that function with the new
+ *     value.
+ */
 
-Usage Example:
-
-	An object that needs to keep an updated configuration file can just do:
-		(Some Setting class).attach(this, "jumpKey");
-	When the value of the setting changes, so will the object's jumpKey property.
-	If a function is passed as second parameter at attach, each change will call
-		the function with the new value as parameter
-*/
+// CLASS DEFINITIONS
 
 /**
- * Defines a primitive 'Settings' class that other objects can subscribe for changes
- *
+ * Defines a primitive 'Settings' class that other objects can
+ * subscribe for changes.
  */
 export default class AbstractSetting {
-	/**
-	 *
-	 * @param {any} value
-	 * @param {(any) => any} [processFunc] Optional function to overwrite a value change
-	 */
-	constructor(value, processFunc) {
-		const listeners = [];
+    /**
+     * @param {any} value
+     * @param {(any) => any} [processFunc] Optional function to
+     *     overwrite a value change.
+     */
+    constructor(value, processFunc) {
+        const listeners = [];
 
-		Object.defineProperty(this, "value", {
-			get: () => value,
-			set: (v) => {
-				if (v !== value) {
-					if (processFunc) {
-						v = processFunc(v);
-					}
-					if (typeof v !== typeof value) {
-						console.warn(`Unexpected setting value type change: Original was '${typeof value}', new is "${typeof v}"`);
-					}
-					listeners.forEach(f => f(v));
-					value = v;
-				}
-			}
-		});
+        Object.defineProperty(this, 'value', {
+            get: () => value,
+            set: (v) => {
+                if (v === value) {
+                    return;
+                }
+                if (processFunc) {
+                    v = processFunc(v);
+                }
+                if (typeof v !== typeof value) {
+                    console.warn(
+                        'Unexpected setting value type change: '
+                        + `Original was '${typeof value}', `
+                        + `new is "${typeof v}"`,
+                    );
+                }
+                listeners.forEach(f => f(v));
+                value = v;
+            },
+        });
 
-		/** @type {any} */
-		this.value;
+        /** @type {any} */
+        this.value;
 
-		this.addListener = function(fn) {
-			return listeners.push(fn);
-		}
+        this.Add_Listener = function (fn) {
+            return listeners.push(fn);
+        };
 
-		this.removeListener = function(fn) {
-			let index = listeners.indexOf(fn);
-			if (index === -1) {
-				return false;
-			}
-			return listeners.splice(index, 1);
-		}
+        this.Remove_Listener = function (fn) {
+            const index = listeners.indexOf(fn);
+            if (index === -1) {
+                return false;
+            }
+            return listeners.splice(index, 1);
+        };
 
-		this.dispose = function() {
-			listeners.length = 0;
-		}
-	}
+        this.Dispose = function () {
+            listeners.length = 0;
+        };
+    }
 
-	attach(f) {
-		if (!(f instanceof Function)) {
-			console.warn("Unhandled parameter types");
-			return false;
-		}
-		this.addListener(f);
-		return true;
-	}
+    /**
+     * Subscribe a callback to value changes.
+     * @param {Function} fn
+     * @returns {boolean}
+     */
+    Attach(f) {
+        if (!(f instanceof Function)) {
+            console.warn('Unhandled parameter types');
+            return false;
+        }
+        this.Add_Listener(f);
+        return true;
+    }
 
-	/**
-	 * @param {any} obj Object in which the property exists
-	 * @param {string} key The property key in the object
-	 */
-	attachOnProperty(obj, key) {
-		if (obj[key] != this.value) {
-			obj[key] = this.value;
-		}
-		this.attach(this._setterFunction.bind(this, obj, key));
-		return true;
-	}
+    /**
+     * Bind a setting to an object property so the property stays
+     * in sync with the setting value.
+     * @param {any} obj Object in which the property exists
+     * @param {string} key The property key in the object
+     * @returns {boolean}
+     */
+    Attach_On_Property(obj, key) {
+        if (obj[key] !== this.value) {
+            obj[key] = this.value;
+        }
+        this.Attach(this._Setter_Function.bind(this, obj, key));
+        return true;
+    }
 
-	/**
-	 * @param {any} fn
-	 */
-	detach(fn) {
-		if (!this.removeListener(fn)) {
-			console.warn("Could not find function on listeners");
-		}
-	}
+    /**
+     * Unsubscribe a callback.
+     * @param {Function} fn
+     */
+    Detach(fn) {
+        if (!this.Remove_Listener(fn)) {
+            console.warn('Could not find function on listeners');
+        }
+    }
 
-	/**
-	 * Internal helper function used to set the property of an object to match the setting value
-	 * @param {any} obj Object in which a property has to match the setting
-	 * @param {string} key The property in the object to be set
-	 * @param {any} value The value that the value has been set
-	 */
-	_setterFunction(obj, key, value) {
-		return (obj[key] = value);
-	}
+    /**
+     * Internal helper – set an object property to match the setting
+     * value.
+     * @param {any} obj
+     * @param {string} key
+     * @param {any} newValue
+     * @returns {any}
+     */
+    _Setter_Function(obj, key, newValue) {
+        return (obj[key] = newValue);
+    }
 }
