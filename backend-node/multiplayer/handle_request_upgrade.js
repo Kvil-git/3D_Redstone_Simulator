@@ -5,7 +5,7 @@ import Get_Date_Time_String from '../utils/get_date_time_string.js';
 import path from 'node:path';
 import { Get_Project_Folder_Path } from '../utils/get_project_folder_path.js';
 
-const debug = false;
+const debug = true;
 const write_packet_log = false;
 write_packet_log && fs.writeFileSync('packet.log', '', 'utf8');
 async function index(input, ctx, count, pings) {
@@ -159,7 +159,7 @@ export async function Handle_Request_Upgrade(req, socket, head, error) {
 
     socket.on('close', (evt) => {
         context_list = context_list.filter(c => c !== context);
-        debug && console.log('Socket close event');
+        debug && console.log('Socket close event', evt?.code || '(no code)', evt?.reason || '(no reason)');
         if (has_processed_close === false) {
             console.log('[Socket] Sending close packet at 159');
             has_processed_close = true;
@@ -204,7 +204,7 @@ export async function Handle_Request_Upgrade(req, socket, head, error) {
     });
 
     socket.on('end', () => {
-        debug && console.log('Socket end event');
+        debug && console.log('Socket end event, writable:', socket.writable, 'readable:', socket.readable);
         context_list = context_list.filter(c => c !== context);
         if (has_processed_close === false) {
             //console.log("[Socket] Sending close packet");
@@ -636,9 +636,13 @@ export async function Handle_Request_Upgrade(req, socket, head, error) {
 
     try {
         const accept_key = Generate_Accept_Key(accept);
+        debug && console.log('Generated accept key:', accept_key);
         const response = 'HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + accept_key + '\r\n\r\n';
+        debug && console.log('Response bytes (hex):', Buffer.from(response, 'utf-8').toString('hex'));
 
         socket.write(response);
+
+        debug && console.log('WebSocket switching protocol header sent');
     } catch (err) {
         console.error('Error during WebSocket handshake:', err);
         const e = new Error('WebSocket handshake failed');
