@@ -33,7 +33,6 @@ let responseResolveRecord = {};
 function getWebsocketEndpoint() {
   const protocol = window.location.hostname === "localhost" ? "ws" : "wss";
   const host = window.location.host;
-  // host = "gui-test-zone.com.br";
   return `${protocol}://${host}/3D-Redstone-Simulator`;
 }
 
@@ -54,7 +53,7 @@ async function createSocket() {
     }
     debug && console.log("[D]", "Previous start time is recent, waiting before retrying to create socket (loop count " + loopCount + ")");
     loopCount++;
-    await new Promise((resolve) => setTimeout(() => resolve, 1000));
+    await new Promise((resolve) => setTimeout(resolve, 1000));
   } while (true);
 
   lastCreateSocketStartTime = new Date().getTime();
@@ -82,8 +81,11 @@ async function createWebsocket() {
     debug && console.log("[D]", "Creating websocket to", url);
     ws = new WebSocket(url);
     ws.onerror = (err) => {
+      if (err.target !== ws) return;
       isSocketClosed = true;
       console.log("Websocket error:", err);
+      console.log("[D] WS readyState at error:", ws.readyState, "(0=CONNECTING, 1=OPEN, 2=CLOSING, 3=CLOSED)");
+      console.log("[D] Error time:", new Date().getTime() - lastCreateSocketStartTime, "ms since start");
       onSocketClose();
       reject(new Error("Failed to connect to websocket, switched to PHP socket"));
     }
@@ -120,6 +122,7 @@ async function createWebsocket() {
     });
 
     ws.addEventListener("error", (evt) => {
+      if (evt.target !== ws) return;
       if (evt?.eventPhase === 2) {
         console.log(
           "Websocket was received by the listener but the communication failed"
@@ -150,8 +153,10 @@ async function createWebsocket() {
       }
     });
 
-    ws.addEventListener("close", () => {
+    ws.addEventListener("close", (evt) => {
+      if (evt.target !== ws) return;
       console.log("Socket closed");
+      console.log("[D] CloseEvent code:", evt.code, "(1005=no code, 1006=abnormal), reason:", evt.reason);
       setDebugInfo("Multiplayer", "Disconnected");
       isSocketClosed = true;
       onSocketClose();
@@ -171,7 +176,8 @@ async function createWebsocket() {
       }
     });
 
-    ws.addEventListener("open", () => {
+    ws.addEventListener("open", (evt) => {
+      if (evt.target !== ws) return;
       debug && console.log("Web socket opened");
       clearTimeout(timeoutTimer);
       if (resolved) {
