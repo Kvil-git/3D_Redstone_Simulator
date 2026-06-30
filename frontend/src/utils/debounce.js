@@ -1,16 +1,24 @@
-/**
- * Prevents a 'callback' function from executing until there is a window of time of at least
- * 'delay' seconds after the last call of the returned function from this function.
- * 
- * @param {Function} func 
- * @param {number} delay 
- * @returns {Function}
+/*
+ * Debounce utility
+ *
+ * Prevents a callback from executing until a window of inactivity.
  */
-export default function debounce(func, delay) {
-    let inDebounce;
+
+/**
+ * Return a debounced version of the given function.
+ * @param {Function} func - The function to debounce.
+ * @param {number} delay - Delay in milliseconds.
+ * @returns {Function} Debounced function.
+ */
+export default function Debounce(func, delay) {
+    let in_debounce;
+
     return function (...args) {
         const context = this;
-        (inDebounce !== undefined) && clearTimeout(inDebounce);
-        inDebounce = setTimeout(() => func.apply(context, args), delay);
-    }
+
+        if (in_debounce !== undefined) {
+            clearTimeout(in_debounce);
+        }
+        in_debounce = setTimeout(() => func.apply(context, args), delay);
+    };
 }
