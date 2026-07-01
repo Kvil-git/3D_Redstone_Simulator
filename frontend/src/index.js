@@ -1,6 +1,6 @@
 import initialization from "./initialization.js";
 import { flags } from "./modules/Multiplayer/MultiplayerHandler.js";
-import { sendEvent } from "./modules/Multiplayer/SocketHandler.js";
+import { Send_Event } from "./modules/Multiplayer/SocketHandler.js";
 
 window.addEventListener("keydown", (event) => {
   if (event.code === "F3") {
@@ -11,7 +11,7 @@ window.addEventListener("keydown", (event) => {
 let t;
 document.addEventListener("visibilitychange", function () {
   try {
-    if (!sendEvent||!flags.connected) {
+    if (!Send_Event || !flags.connected) {
       return;
     }
     const hidden = Boolean(document?.hidden);
@@ -22,7 +22,7 @@ document.addEventListener("visibilitychange", function () {
       }
       t = setTimeout(() => {
         t = null;
-        sendEvent({type: 'status', hidden}).catch((e)=>{
+        Send_Event({type: 'status', hidden}).catch((_e)=>{
           // ignore
         });
       }, 30_000);
@@ -32,7 +32,7 @@ document.addEventListener("visibilitychange", function () {
         t = null;
         return;
       }
-      sendEvent({type: 'status', hidden}).catch((e)=>{
+      Send_Event({type: 'status', hidden}).catch((_e)=>{
         // ignore
       });
     }

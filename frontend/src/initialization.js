@@ -32,7 +32,7 @@ function pauseGame() {
 
 async function initMultiplayerEventually() {
   try {
-    const veredict = await MultiplayerHandler.load();
+    const veredict = await MultiplayerHandler.Load();
     if (!veredict) {
       console.log("MultiplayerHandler returned false");
     }
@@ -82,7 +82,7 @@ async function initialization() {
       (frame) => {
         InputHandler.update(frame);
         if (MultiplayerHandler.flags.active) {
-          MultiplayerHandler.update(frame);
+          MultiplayerHandler.Update(frame);
         } else if (InputHandler.flags.dirty && Math.abs(lastSavePos - frame) > 100) {
           lastSavePos = frame;
           console.log('Updating player position (local)');

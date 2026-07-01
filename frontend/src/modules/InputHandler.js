@@ -5,7 +5,7 @@ import { Move_Vertically, Move_Towards_Angle } from './MovementHandler.js';
 import { Get_Chunk, Set, Get, Reset_Local_World } from '../world/WorldHandler.js';
 import Get_Face_Bounds from '../utils/getFaceBounds.js';
 import SIDE_DISPLACEMENT from '../data/SideDisplacement.js';
-import { sendPlayerActionToServerEventually } from './Multiplayer/ExternalSelfStateHandler.js';
+import { Send_Player_Action_To_Server_Eventually } from './Multiplayer/ExternalSelfStateHandler.js';
 import { Relive_World } from './DebugHandler.js';
 import * as MultiplayerHandler from './Multiplayer/MultiplayerHandler.js';
 import * as ForegroundHandler from './ForegroundHandler.js';
@@ -850,7 +850,7 @@ export function Update(_frame) {
                 next_update_action.z,
                 next_update_action.bid,
             );
-            sendPlayerActionToServerEventually({
+            Send_Player_Action_To_Server_Eventually({
                 type: 'place',
                 x: next_update_action.x,
                 y: next_update_action.y,
@@ -861,7 +861,7 @@ export function Update(_frame) {
         } else if (next_update_action.type === 'delete') {
             Set(next_update_action.x, next_update_action.y, next_update_action.z, 0);
             selection_box.visible = false;
-            sendPlayerActionToServerEventually({
+            Send_Player_Action_To_Server_Eventually({
                 type: 'punch',
                 x: next_update_action.x,
                 y: next_update_action.y,
