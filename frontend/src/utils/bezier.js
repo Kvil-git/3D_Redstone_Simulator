@@ -13,7 +13,7 @@
  */
 function Are_All_Valid(...values) {
     return values.every(
-        v => typeof v === 'number' && !isNaN(v) && v !== Infinity
+        v => typeof v === 'number' && !isNaN(v) && v !== Infinity,
     );
 }
 
@@ -82,7 +82,7 @@ export function Lerp_To_Vector3(vec1, vec2, t, output) {
         || typeof t !== 'number' || isNaN(t)
     ) {
         throw new Error(
-            `Invalid parameters: ${JSON.stringify({ vec1, vec2, t, output })}`
+            `Invalid parameters: ${JSON.stringify({ vec1, vec2, t, output })}`,
         );
     }
 

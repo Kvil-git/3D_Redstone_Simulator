@@ -30,7 +30,7 @@ let last_error_time = null;
 let last_close_time = null;
 let is_socket_closed = false;
 
-let response_resolve_record = {};
+const response_resolve_record = {};
 
 let is_starting_socket = false;
 
@@ -73,6 +73,7 @@ async function _Create_Socket() {
             + loop_count + ')');
         loop_count++;
         await new Promise((resolve) => setTimeout(resolve, 1000));
+    // eslint-disable-next-line no-constant-condition
     } while (true);
 
     last_create_socket_start_time = new Date().getTime();
@@ -100,7 +101,7 @@ async function _Create_Websocket() {
         debug && console.log('[D]', 'Creating websocket to', url);
         ws = new WebSocket(url);
         ws.onerror = (err) => {
-            if (err.target !== ws) return;
+            if (err.target !== ws) {return;}
             is_socket_closed = true;
             console.log('Websocket error:', err);
             console.log('[D] WS readyState at error:', ws.readyState,
@@ -146,7 +147,7 @@ async function _Create_Websocket() {
         });
 
         ws.addEventListener('error', (evt) => {
-            if (evt.target !== ws) return;
+            if (evt.target !== ws) {return;}
             if (evt?.eventPhase === 2) {
                 console.log(
                     'Websocket was received by the listener but the communication failed',
@@ -182,7 +183,7 @@ async function _Create_Websocket() {
         });
 
         ws.addEventListener('close', (evt) => {
-            if (evt.target !== ws) return;
+            if (evt.target !== ws) {return;}
             console.log('Socket closed');
             console.log('[D] CloseEvent code:', evt.code,
                 '(1005=no code, 1006=abnormal), reason:', evt.reason);
@@ -209,7 +210,7 @@ async function _Create_Websocket() {
         });
 
         ws.addEventListener('open', (evt) => {
-            if (evt.target !== ws) return;
+            if (evt.target !== ws) {return;}
             debug && console.log('Web socket opened');
             clearTimeout(timeout_timer);
             if (resolved) {
@@ -306,7 +307,7 @@ export async function Initialize_Socket() {
                 : 'Failed while retrying socket creation:');
             console.log(err);
             is_starting_socket = false;
-            if (!isFirstCreation) throw err;
+            if (!isFirstCreation) {throw err;}
             await attemptSocketCreation(false);
         }
     };
@@ -365,8 +366,8 @@ export async function Send_Event(obj, wait_reply = false) {
                 };
                 reply_id++;
             }
-            let text = JSON.stringify(obj);
-            let length = text.length;
+            const text = JSON.stringify(obj);
+            const length = text.length;
             if (length > 1500) {
                 if (is_first_large) {
                     is_first_large = false;

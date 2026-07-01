@@ -18,7 +18,7 @@ Set_Global('Create_Snackbar_Alert', Create_Snackbar_Alert);
 export function Create_Snackbar_Alert(message, variant, visible_time = 6) {
     /** @type {HTMLElement} */
     let wrapper = document.querySelector(
-        '.standalone-snackbar-alert-wrapper'
+        '.standalone-snackbar-alert-wrapper',
     );
 
     if (!wrapper) {
@@ -87,7 +87,7 @@ export function Create_Snackbar_Alert(message, variant, visible_time = 6) {
     left_icon.style.marginLeft     = '6px';
 
     const variant_svg = document.createElementNS(
-        'http://www.w3.org/2000/svg', 'svg'
+        'http://www.w3.org/2000/svg', 'svg',
     );
     variant_svg.setAttribute('width',   '22px');
     variant_svg.setAttribute('height',  '22px');
@@ -95,7 +95,7 @@ export function Create_Snackbar_Alert(message, variant, visible_time = 6) {
     variant_svg.style.fill = 'currentColor';
 
     const variant_path = document.createElementNS(
-        'http://www.w3.org/2000/svg', 'path'
+        'http://www.w3.org/2000/svg', 'path',
     );
 
     let path_data;
@@ -124,7 +124,7 @@ export function Create_Snackbar_Alert(message, variant, visible_time = 6) {
         if (variant !== 'info') {
             console.log(
                 `Unhandled variant: ${JSON.stringify(variant)}`
-                + ` (fallback to "info")`
+                + ` (fallback to "info")`,
             );
         }
         path_data = [
@@ -153,7 +153,7 @@ export function Create_Snackbar_Alert(message, variant, visible_time = 6) {
 
     // ---- Close button ----
     const close_svg = document.createElementNS(
-        'http://www.w3.org/2000/svg', 'svg'
+        'http://www.w3.org/2000/svg', 'svg',
     );
     close_svg.setAttribute('width',   '22px');
     close_svg.setAttribute('height',  '22px');
@@ -161,13 +161,13 @@ export function Create_Snackbar_Alert(message, variant, visible_time = 6) {
     close_svg.style.fill = 'currentColor';
 
     const close_path = document.createElementNS(
-        'http://www.w3.org/2000/svg', 'path'
+        'http://www.w3.org/2000/svg', 'path',
     );
     close_path.setAttribute(
         'd',
         'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 '
         + '10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 '
-        + '19 17.59 13.41 12z'
+        + '19 17.59 13.41 12z',
     );
     close_path.style.fill = 'currentColor';
     close_svg.appendChild(close_path);

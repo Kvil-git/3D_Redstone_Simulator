@@ -29,14 +29,14 @@ const DEFAULT_HOTBAR_SLOTS = [
 ];
 
 // MODULE-LEVEL VARIABLES
-let hotbar_slots     = [...DEFAULT_HOTBAR_SLOTS];
+const hotbar_slots     = [...DEFAULT_HOTBAR_SLOTS];
 let selected_index   = 0;
 
 /** @type {boolean} */
 let inventory_opened = false;
 
 /** @type {HTMLDivElement[]} */
-let slot_elements    = [];
+const slot_elements    = [];
 
 /** @type {HTMLDivElement | null} */
 let hotbar_element   = null;
@@ -70,7 +70,7 @@ function Get_Texture_Name_For_Block(blockDef) {
             return;
         }
         for (const key of ['texture', 'textures', 'textureList']) {
-            if (source.hasOwnProperty(key)) {
+            if (Object.prototype.hasOwnProperty.call(source, key)) {
                 const val = source[key];
                 if (typeof val === 'string') {
                     candidates.push(val);
@@ -188,7 +188,7 @@ function Render_Hotbar() {
             if (block_def) {
                 const thumbnail = Create_Block_Thumbnail(
                     block_def,
-                    HOTBAR_THUMBNAIL_SIZE
+                    HOTBAR_THUMBNAIL_SIZE,
                 );
                 if (thumbnail) {
                     ctx.drawImage(thumbnail, 0, 0);
@@ -238,7 +238,7 @@ function Build_Inventory_DOM() {
 
     const defs     = WorldHandler.blockDefinitions;
     const sorted   = Object.values(defs).sort(
-        (a, b) => (a.id || 0) - (b.id || 0)
+        (a, b) => (a.id || 0) - (b.id || 0),
     );
 
     for (const block_def of sorted) {
@@ -251,7 +251,7 @@ function Build_Inventory_DOM() {
 
         const thumbnail = Create_Block_Thumbnail(
             block_def,
-            INVENTORY_THUMBNAIL_SIZE
+            INVENTORY_THUMBNAIL_SIZE,
         );
         if (thumbnail) {
             cell.appendChild(thumbnail);
@@ -292,7 +292,7 @@ function Rebuild_Inventory_Grid() {
 
     const defs   = WorldHandler.blockDefinitions;
     const sorted = Object.values(defs).sort(
-        (a, b) => (a.id || 0) - (b.id || 0)
+        (a, b) => (a.id || 0) - (b.id || 0),
     );
 
     for (const block_def of sorted) {
@@ -305,7 +305,7 @@ function Rebuild_Inventory_Grid() {
 
         const thumbnail = Create_Block_Thumbnail(
             block_def,
-            INVENTORY_THUMBNAIL_SIZE
+            INVENTORY_THUMBNAIL_SIZE,
         );
         if (thumbnail) {
             cell.appendChild(thumbnail);

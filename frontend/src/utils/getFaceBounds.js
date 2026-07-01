@@ -34,7 +34,7 @@ function Get_Face_Up_Direction(rotation_id) {
         v.applyAxisAngle({ x: 0, y: 0, z: -1 }, (rx - 4) * PI_HALF_HALF);
     } else {
         throw new Error(
-            `Unknown rotation id: ${rotation_id} (${rx}, ${ry}, ${rz})`
+            `Unknown rotation id: ${rotation_id} (${rx}, ${ry}, ${rz})`,
         );
     }
 
@@ -63,7 +63,7 @@ function Get_Face_Right_Direction(rotation_id) {
         v.applyAxisAngle({ x: 0, y: 0, z: -1 }, (rx - 4) * PI_HALF_HALF);
     } else {
         throw new Error(
-            `Unknown rotation id: ${rotation_id} (${rx}, ${ry}, ${rz})`
+            `Unknown rotation id: ${rotation_id} (${rx}, ${ry}, ${rz})`,
         );
     }
 

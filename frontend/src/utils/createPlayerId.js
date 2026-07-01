@@ -24,7 +24,7 @@ export function Create_Player_Id() {
     if (id.length !== EXPECTED_PLAYER_ID_LENGTH) {
         throw new Error(
             `Generated player id has invalid length: ${id.length} `
-            + `(expected ${EXPECTED_PLAYER_ID_LENGTH})`
+            + `(expected ${EXPECTED_PLAYER_ID_LENGTH})`,
         );
     }
 

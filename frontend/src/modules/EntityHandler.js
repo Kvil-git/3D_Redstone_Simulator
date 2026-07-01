@@ -59,7 +59,7 @@ async function _Test() {
         if ((cou / 2) % 8 === 0) {
             console.log({ y, cou, bc: 200 - cou });
         }
-        window.applyPlayerPose(group, '', window.px, window.py, window.pz, y, window.ppitch);
+        window.Apply_Player_Pose(group, '', window.px, window.py, window.pz, y, window.ppitch);
         if (cou > 200) {cou = 0;}
     }, 100);
     return true;
@@ -129,9 +129,9 @@ export async function Add_Entity_To_Scene(input) {
         player,
         group: null,
     };
-    const group = await PlayerModel.createPlayerMesh(name);
+    const group = await         PlayerModel.Create_Player_Mesh(name);
     entityRecord[id].group = group;
-    PlayerModel.applyPlayerPose(group, player, x, y, z, yaw, pitch);
+    PlayerModel.Apply_Player_Pose(group, player, x, y, z, yaw, pitch);
     entities.push(group);
     return group;
 }
@@ -157,7 +157,7 @@ export function Set_Entity_Target_Position(entity, delay) {
     const group = entityRecord[id].group;
     if (!delay) {
         if (entityRecord[id].type === 'player') {
-            PlayerModel.applyPlayerPose(group, entity.player, entity.pose[0], entity.pose[1], entity.pose[2], entity.pose[3], entity.pose[4]);
+            PlayerModel.Apply_Player_Pose(group, entity.player, entity.pose[0], entity.pose[1], entity.pose[2], entity.pose[3], entity.pose[4]);
             entityRecord[id].target = null;
         } else {
             group.position.set(entity.pose[0], entity.pose[1], entity.pose[2]);
@@ -262,7 +262,7 @@ export function Update(frame) {
         if (typeof start_position.pitch === 'number') {
             const pitch = Linear_Interpolate(start_position.pitch, end_position.pitch, t);
             const yaw = Linear_Interpolate(start_position.yaw, end_position.yaw, t);
-            PlayerModel.applyPlayerPose(entityRecord[id].group, null, x, y, z, yaw, pitch);
+            PlayerModel.Apply_Player_Pose(entityRecord[id].group, null, x, y, z, yaw, pitch);
         } else {
             entityRecord[id].group.position.set(x, y, z);
         }

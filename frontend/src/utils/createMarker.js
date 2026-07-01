@@ -24,7 +24,7 @@ export function Create_Marker(
     z        = 0,
     color    = 0xFFFFFF,
     size     = 1 / 16,
-    duration = null
+    duration = null,
 ) {
     const color_obj = (typeof color === 'number')
         ? new THREE.Color(color)

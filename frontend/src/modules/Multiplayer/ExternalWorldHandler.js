@@ -18,7 +18,7 @@ chunk_update_lookup.sort((a, b) => a.dist - b.dist);
 
 // MODULE-LEVEL VARIABLES
 
-let chunk_update_index = 0;
+const chunk_update_index = 0;
 
 /** @typedef {{cx: number; cy: number; cz: number, lastModifiedAt: number, blocks: any[]}} ServerChunkData */
 /** @typedef {{mesh: any; lastModifiedAt: number}} ClientChunkData */

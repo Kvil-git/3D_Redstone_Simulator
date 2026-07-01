@@ -142,7 +142,7 @@ export function Update_Self_State(frame) {
                 error = err;
             }
             sending_packets = false;
-        }
+        },
     );
 }
 
