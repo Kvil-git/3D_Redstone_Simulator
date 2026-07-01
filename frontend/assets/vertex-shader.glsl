@@ -13,7 +13,7 @@ varying float aoChannel;
 varying vec2 vAO;
 
 #define PI_HALF_HALF 0.7853981633974483
-#define IMAGE_SIZE_PIXELS 128.0
+#define ATLAS_PIXEL_SIZE 144.0
 #define IMAGE_TILE_SIZE 8.0
 
 mat4 translateXYZ(vec3 v) {
@@ -47,13 +47,26 @@ mat4 rotateXYZ(vec3 v) {
 void main() {
 // 	vRelativeUv = uv;
 
-	vec2 topLeftOrigin = (1.0/IMAGE_TILE_SIZE) * uv + vec2(0.0, (IMAGE_TILE_SIZE-1.)/IMAGE_TILE_SIZE);
-	vUv = topLeftOrigin + vec2(1.0, -1.0) * (1.0/IMAGE_SIZE_PIXELS * (1.0 + instanceTile*2.0) + vec2(1.0 / IMAGE_TILE_SIZE) * instanceTile);
+	// Each tile slot is 18px in the 144px atlas (16px content + 1px border on each side).
+	// Map face uv to exactly 16px of content + 1px of bottom/right border.
+	// Canvas y=0 is top, GL UV y=0 is bottom — flip y.
+	vec2 tileOrigin = vec2(
+		(1.0 + instanceTile.x * 18.0) / ATLAS_PIXEL_SIZE,
+		(ATLAS_PIXEL_SIZE - 1.0 - instanceTile.y * 18.0) / ATLAS_PIXEL_SIZE
+	);
+	vUv = tileOrigin + vec2(uv.x * 16.0, (uv.y - 1.0) * 16.0) / ATLAS_PIXEL_SIZE;
 
 	vLightness = instanceVisual.y;
 
+	// The AO texture is 256x128 (16x8 tiles of 16px each), processed
+	// by _Copy_To_Canvas_With_Margin which places tiles at (1+col*18, 1+row*18).
+	// The occlusion ID encodes 8 neighbor bits → indexed into 14x7 tiles.
+	#define AO_TEX_W 256.0
+	#define AO_TEX_H 128.0
 	vec2 aoTile = vec2(mod(mod(instanceVisual.z, 98.0), 14.0), floor(mod(instanceVisual.z, 98.0) / 14.0));
-	vAO = topLeftOrigin * vec2(0.5, 1.0) + vec2(0.5, -1.0) * (1.0/IMAGE_SIZE_PIXELS * (1.0 + aoTile*2.0) + vec2(1.0 / IMAGE_TILE_SIZE) * aoTile);
+	// Show left half of AO tile (8 of 16 px) — original design used half-width.
+	vAO.x = (1.0 + aoTile.x * 18.0 + uv.x * 8.0) / AO_TEX_W;
+	vAO.y = (AO_TEX_H - 1.0 - aoTile.y * 18.0 - uv.y * 16.0) / AO_TEX_H;
 	aoChannel = floor(instanceVisual.z / 98.0);
 	//vAO = topLeftOrigin + vec2(0.0, 0.0);
 

@@ -22,7 +22,7 @@ function _New_Element(tag = 'div', props, parent) {
 /**
  * @param {Error} error
  */
-export function Display_Fatal_Error(error) {
+export function displayFatalError(error) {
     if (is_fatal_error_display_active) {
         console.warn('Skipped overlapping fatal error display:');
         console.error(error);

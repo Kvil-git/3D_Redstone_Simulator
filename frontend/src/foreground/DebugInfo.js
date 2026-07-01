@@ -11,7 +11,7 @@
 /**
  * @param {...string} text
  */
-export async function Set_Debug_Info(...text) {
+export async function setDebugInfo(...text) {
     let debugInfoElement = document.getElementById('debug-info');
     if (debugInfoElement) {
         debugInfoElement.textContent = text.join('\n');

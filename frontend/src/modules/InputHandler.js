@@ -233,7 +233,7 @@ function _Get_Target_Block() {
         if (!c) {
             continue;
         }
-        const faces = c.getFaces(true, false, false);
+        const faces = c.Get_Faces(true, false, false);
         if (!faces || faces.length === 0) {
             continue;
         }
@@ -532,7 +532,7 @@ export async function Load(canvas, scene, receivedCamera) {
                 if (Math.abs(Date.now() - menu_open_time) < 750) {
                     return;
                 }
-                ForegroundHandler.closeChat();
+                ForegroundHandler.Close_Chat();
             }
             if (event.clientY < window.innerHeight * 0.8) {
                 _Request_Pointerlock();
@@ -632,7 +632,7 @@ export async function Load(canvas, scene, receivedCamera) {
             document.pointerLockElement !== undefined;
         if (!is_pointerlocked && !ForegroundHandler.flags.chatOpened && !InventoryHandler.Is_Inventory_Open()) {
             menu_open_time = Date.now();
-            ForegroundHandler.openChat();
+            ForegroundHandler.Open_Chat();
         } else if (is_pointerlocked) {
             ctrl_type.hasLock = true;
             if (flags.isMobileControlsActive) {
@@ -682,13 +682,13 @@ export async function Load(canvas, scene, receivedCamera) {
         if (ForegroundHandler.flags.chatOpened) {
             // console.log("Chat opened, handling keydown event:", event);
             if (event.code === 'Escape' || (event.code === 'ArrowLeft' && event.altKey)) {
-                ForegroundHandler.closeChat();
+                ForegroundHandler.Close_Chat();
                 _Request_Pointerlock();
                 event.preventDefault();
                 return;
             }
             if (event.code === 'Enter' || event.code === 'Return' || event.key === 'Enter' || event.key === 'Return') {
-                ForegroundHandler.sendChatMessage();
+                ForegroundHandler.Send_Chat_Message();
                 event.preventDefault();
                 return;
             }
@@ -696,7 +696,7 @@ export async function Load(canvas, scene, receivedCamera) {
         }
         if (!ForegroundHandler.flags.chatOpened && (event.code === 'Escape' || event.code === 'KeyT') && !is_pointerlocked) {
             console.log('Opening chat because of keydown event:', event);
-            ForegroundHandler.openChat();
+            ForegroundHandler.Open_Chat();
             event.preventDefault();
             return;
         }
@@ -754,7 +754,7 @@ export async function Load(canvas, scene, receivedCamera) {
                 }
             }
             menu_open_time = Date.now();
-            ForegroundHandler.openChat();
+            ForegroundHandler.Open_Chat();
         }
     });
 

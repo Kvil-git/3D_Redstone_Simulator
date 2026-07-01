@@ -6,7 +6,7 @@
 
 import { Set_Global } from './g.js';
 
-Set_Global('Create_Snackbar_Alert', Create_Snackbar_Alert);
+Set_Global('Create_Snackbar_Alert', createSnackbarAlert);
 
 /**
  * Show a snackbar notification. Returns a function to close or update it.
@@ -15,7 +15,7 @@ Set_Global('Create_Snackbar_Alert', Create_Snackbar_Alert);
  * @param {number} [visible_time=6] - Seconds to show before auto-dismiss.
  * @returns {(message?: string | string[]) => void} Close/update function.
  */
-export function Create_Snackbar_Alert(message, variant, visible_time = 6) {
+export function createSnackbarAlert(message, variant, visible_time = 6) {
     /** @type {HTMLElement} */
     let wrapper = document.querySelector(
         '.standalone-snackbar-alert-wrapper',

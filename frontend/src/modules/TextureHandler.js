@@ -14,7 +14,7 @@ import { Sleep } from '../utils/sleep.js';
 
 // CONSTANTS
 
-const ATLAS_COLS = 7;
+const ATLAS_COLS = 8;
 const ATLAS_ROWS = 8;
 
 // MODULE-LEVEL VARIABLES
@@ -120,6 +120,34 @@ function _Copy_To_Canvas_With_Margin(target, origin) {
                 target, dx + 15, dy, 1, 16,
                 dx + 15 + 1, dy - 1, 1, 18,
             );
+        }
+    }
+}
+
+/**
+ * Copy an atlas grid canvas into a larger margin canvas,
+ * placing tiles at (1 + tx*18, 1 + ty*18).
+ * Both canvases must have sizes matching 16×cols/rows (source)
+ * and 18×cols/rows (target).
+ * @param {HTMLCanvasElement} target
+ * @param {HTMLCanvasElement} origin
+ * @param {number} cols
+ * @param {number} rows
+ */
+function _Copy_Atlas_With_Margin(target, origin, cols, rows) {
+    const ctx = target.getContext('2d');
+    for (let ty = 0; ty < rows; ty++) {
+        for (let tx = 0; tx < cols; tx++) {
+            const sx = tx * 16;
+            const sy = ty * 16;
+            const dx = 1 + tx * 18;
+            const dy = 1 + ty * 18;
+
+            ctx.drawImage(origin, sx, sy, 16, 16, dx, dy, 16, 16);
+            ctx.drawImage(target, dx, dy, 16, 1, dx - 1, dy - 1, 18, 1);
+            ctx.drawImage(target, dx, dy, 1, 16, dx - 1, dy - 1, 1, 18);
+            ctx.drawImage(target, dx, dy + 15, 16, 1, dx - 1, dy + 16, 18, 1);
+            ctx.drawImage(target, dx + 15, dy, 1, 16, dx + 16, dy - 1, 1, 18);
         }
     }
 }
@@ -279,13 +307,13 @@ async function _Load_Textures() {
     });
 
     const new_canvas = document.createElement('canvas');
-    new_canvas.width  = grid_canvas.width;
-    new_canvas.height = grid_canvas.height;
-    _Copy_To_Canvas_With_Margin(new_canvas, grid_canvas);
+    new_canvas.width  = 18 * ATLAS_COLS;
+    new_canvas.height = 18 * ATLAS_ROWS;
+    _Copy_Atlas_With_Margin(new_canvas, grid_canvas, ATLAS_COLS, ATLAS_ROWS);
 
     main_texture = await _Create_Texture_From_Canvas(new_canvas);
-    main_texture.wrapS    = THREE.RepeatWrapping;
-    main_texture.wrapT    = THREE.RepeatWrapping;
+    main_texture.wrapS    = THREE.ClampToEdgeWrapping;
+    main_texture.wrapT    = THREE.ClampToEdgeWrapping;
     main_texture.magFilter = THREE.NearestFilter;
     main_texture.minFilter = THREE.LinearFilter;
 

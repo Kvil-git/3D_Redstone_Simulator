@@ -1,7 +1,7 @@
 // IMPORTS
 
 import * as WorldHandler from '../world/WorldHandler.js';
-import { setPlayerPosition as Set_Player_Position } from './InputHandler.js';
+import { Set_Player_Position } from './InputHandler.js';
 
 // PUBLIC API
 

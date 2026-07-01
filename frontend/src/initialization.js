@@ -34,8 +34,8 @@ function _Set_Loading_Text(str) {
 }
 
 function _Pause_Game() {
-    GameLoopHandler.stop();
-    ForegroundHandler.showPausedGame();
+    GameLoopHandler.Stop();
+    ForegroundHandler.Show_Paused_Game();
 }
 
 async function _Init_Multiplayer_Eventually() {
@@ -79,21 +79,21 @@ async function Initialization() {
         }
 
         _Set_Loading_Text('Initializing the Graphics Engine');
-        const { scene, camera } = await GraphicsHandler.load(canvas, gl);
+        const { scene, camera } = await GraphicsHandler.Load(canvas, gl);
 
         _Set_Loading_Text('Initializing the World');
-        await WorldHandler.load();
+        await WorldHandler.Load();
 
         _Init_Multiplayer_Eventually();
 
         _Set_Loading_Text('Loading Textures');
-        await TextureHandler.load();
+        await TextureHandler.Load();
 
         _Set_Loading_Text('Initializing the Main Loop');
         let last_save_pos = 0;
-        GameLoopHandler.load(
+        GameLoopHandler.Load(
             (frame) => {
-                InputHandler.update(frame);
+                InputHandler.Update(frame);
                 if (MultiplayerHandler.flags.active) {
                     MultiplayerHandler.Update(frame);
                 } else if (InputHandler.flags.dirty && Math.abs(last_save_pos - frame) > 100) {
@@ -108,27 +108,27 @@ async function Initialization() {
                     localStorage.setItem('last-player-pose', [x, y, z, yaw, pitch, 0].join(','));
                     sessionStorage.setItem('last-player-pose', [x, y, z, yaw, pitch, 0].join(','));
                 }
-                EntityHandler.update(frame);
+                EntityHandler.Update(frame);
             },
-            GraphicsHandler.draw,
+            GraphicsHandler.Draw,
             (ms) => {
                 console.log(`Running behind ${ms.toFixed(0)}ms`);
             },
         );
 
         _Set_Loading_Text('Initializing the Controls');
-        await InputHandler.load(canvas, scene, camera);
+        await InputHandler.Load(canvas, scene, camera);
 
         _Set_Loading_Text('Initializing the GUI');
-        await ForegroundHandler.load();
+        await ForegroundHandler.Load();
 
         _Set_Loading_Text('Initializing the Inventory');
         await InventoryHandler.load();
 
         await new Promise((r) => setTimeout(r, 250));
 
-        ForegroundHandler.start();
-        GameLoopHandler.start();
+        ForegroundHandler.Start();
+        GameLoopHandler.Start();
 
         console.log('Initialization complete');
         flags.finished = true;

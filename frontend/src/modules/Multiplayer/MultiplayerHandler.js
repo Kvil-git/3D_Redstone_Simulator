@@ -108,12 +108,12 @@ async function _Process_Server_Chunk_Response(responses, c = []) {
                 console.warn('Skipping invalid block data in chunk response:', { x, y, z, bid });
                 continue;
             }
-            instance.set(x - chunk.cx * 16, y - chunk.cy * 16, z - chunk.cz * 16, bid);
+            instance.Set(x - chunk.cx * 16, y - chunk.cy * 16, z - chunk.cz * 16, bid);
         }
         if (!instance.scene) {
             console.log('Creating scene for chunk', instance);
-            instance.assignTo(scene);
-            instance.requestMeshUpdate();
+            instance.Assign_To(scene);
+            instance.Request_Mesh_Update();
         }
     }
     return c;
@@ -288,7 +288,7 @@ async function _Perform_Login() {
     }
 
     if (ctx.blocks) {
-        WorldHandler.addBlockDefinitions(ctx.blocks);
+        WorldHandler.Add_Block_Definitions(ctx.blocks);
     }
 
     const pending = [];
@@ -432,11 +432,11 @@ export class MultiplayerHandler {
  * @returns {string|null}
  */
 export function Get_Player_Entity_Id() {
-    if (!player || !player.entityId) {
+    if (!entity || !entity.id) {
         console.warn('Player entity is not initialized');
         return null;
     }
-    return player.entityId;
+    return entity.id;
 }
 
 /**

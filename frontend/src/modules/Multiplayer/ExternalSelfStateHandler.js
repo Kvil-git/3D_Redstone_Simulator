@@ -3,7 +3,7 @@
 import { Set_Global } from '../../utils/g.js';
 import * as InputHandler from '../InputHandler.js';
 import * as MultiplayerHandler from './MultiplayerHandler.js';
-import { getPlayerEntityId as Get_Player_Entity_Id } from './MultiplayerHandler.js';
+import { Get_Player_Entity_Id } from './MultiplayerHandler.js';
 
 // ====== CONSTANTS ======
 
