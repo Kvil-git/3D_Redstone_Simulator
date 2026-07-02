@@ -1,7 +1,18 @@
-import AbstractSetting from "./AbstractSetting.js";
+/*
+ * KeySetting
+ *
+ * A setting that stores a key code string.
+ */
+
+import AbstractSetting from './AbstractSetting.js';
+
+// CLASS DEFINITIONS
 
 export default class KeySetting extends AbstractSetting {
-	constructor(value) {
-		super(value);
-	}
+    /**
+     * @param {string} value
+     */
+    constructor(value) {
+        super(value);
+    }
 }

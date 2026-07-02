@@ -1,7 +1,37 @@
+/*
+ * Marker utility
+ *
+ * Creates a 3D cross-hair marker in the scene for debugging.
+ */
+
 import * as THREE from '../libs/three.module.js';
 
-export function createMarker(x = 0, y = 0, z = 0, color = 0xFFFFFF, size = 1 / 16, duration = null) {
-    const colorObj = typeof color === 'number' ? new THREE.Color(color) : (color instanceof THREE.Color) ? color : undefined;
+// PUBLIC API
+
+/**
+ * Add a cross-hair marker to the 3D scene at the given coordinates.
+ * @param {number} [x=0] - X position.
+ * @param {number} [y=0] - Y position.
+ * @param {number} [z=0] - Z position.
+ * @param {number|THREE.Color} [color=0xFFFFFF] - Marker colour.
+ * @param {number} [size=1/16] - Half-size of each arm.
+ * @param {number|null} [duration=null] - Auto-remove after N seconds (null = keep).
+ * @returns {THREE.LineSegments} The created marker lines.
+ */
+export function Create_Marker(
+    x        = 0,
+    y        = 0,
+    z        = 0,
+    color    = 0xFFFFFF,
+    size     = 1 / 16,
+    duration = null,
+) {
+    const color_obj = (typeof color === 'number')
+        ? new THREE.Color(color)
+        : (color instanceof THREE.Color)
+            ? color
+            : undefined;
+
     const geometry = new THREE.BufferGeometry();
     const vertices = new Float32Array([
         // Line 1
@@ -12,30 +42,34 @@ export function createMarker(x = 0, y = 0, z = 0, color = 0xFFFFFF, size = 1 / 1
         x, y, z + size,
         // Line 3
         x - size, y, z,
-        x + size, y, z
+        x + size, y, z,
     ]);
     geometry.setAttribute('position', new THREE.BufferAttribute(vertices, 3));
 
     const material = new THREE.LineBasicMaterial({
-        color: colorObj,
-        linewidth: 1
+        color:     color_obj,
+        linewidth: 1,
     });
 
     const lines = new THREE.LineSegments(geometry, material);
     const scene = window['scene'];
+
     if (scene) {
         scene.add(lines);
     }
+
     if (duration) {
-        setTimeout(
-            () => { scene.remove(lines); },
-            duration * 1000
-        );
+        setTimeout(() => {
+            scene.remove(lines);
+        }, duration * 1000);
     }
+
     return lines;
 }
 
-document.addEventListener('keydown', event => {
+// SIDE EFFECTS
+
+document.addEventListener('keydown', (event) => {
     if (event.keyCode === 113 || event.code === 'F2') {
         event.preventDefault();
     } else if (event.keyCode === 114 || event.code === 'F3') {
@@ -47,20 +81,8 @@ document.addEventListener('keydown', event => {
 
 window.addEventListener('keyup', (event) => {
     if (event.code === 'F4') {
-        /*
-        const markers = [];
-        for (let i = 0; i < 10; i++) {
-            const origin = raycaster.ray.origin;
-            const direction = raycaster.ray.direction;
-            const target = new THREE.Vector3();
-            ['x', 'y', 'z'].forEach(axis => target[axis] = origin[axis] + (direction[axis] * i / 2));
-            markers.push(createMarker(target.x, target.y, target.z));
-        }
-        setTimeout(() => {
-            markers.forEach(marker => marker.parent.remove(marker));
-        }, 3000);
-        */
+        // Debug shortcut placeholder
     }
 });
 
-window['createMarker'] = createMarker;
+window['Create_Marker'] = Create_Marker;

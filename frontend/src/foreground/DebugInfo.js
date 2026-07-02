@@ -1,6 +1,22 @@
+// IMPORTS
+
+// CONSTANTS
+
+// MODULE-LEVEL VARIABLES
+
+// PRIVATE FUNCTIONS
+
+// PUBLIC API
+
+/**
+ * @param {...string} text
+ */
 export async function setDebugInfo(...text) {
-  let debugInfoElement = document.getElementById('debug-info');
-  if (!debugInfoElement) {
+    let debugInfoElement = document.getElementById('debug-info');
+    if (debugInfoElement) {
+        debugInfoElement.textContent = text.join('\n');
+        return;
+    }
     debugInfoElement = document.createElement('div');
     debugInfoElement.id = 'debug-info';
     debugInfoElement.style.position = 'fixed';
@@ -14,16 +30,13 @@ export async function setDebugInfo(...text) {
     debugInfoElement.style.fontFamily = 'monospace';
     debugInfoElement.style.whiteSpace = 'pre';
     debugInfoElement.addEventListener('mouseover', () => {
-      debugInfoElement.style.backgroundColor = 'rgba(0, 0, 0, 0.9)';
-    debugInfoElement.style.fontSize = '12px';
+        debugInfoElement.style.backgroundColor = 'rgba(0, 0, 0, 0.9)';
+        debugInfoElement.style.fontSize = '12px';
     });
     debugInfoElement.addEventListener('mouseout', () => {
-      debugInfoElement.style.backgroundColor = 'rgba(0, 0, 0, 0.7)';
-    debugInfoElement.style.fontSize = '9px';
+        debugInfoElement.style.backgroundColor = 'rgba(0, 0, 0, 0.7)';
+        debugInfoElement.style.fontSize = '9px';
     });
     document.body.appendChild(debugInfoElement);
-  }
-  if (debugInfoElement) {
     debugInfoElement.textContent = text.join('\n');
-  }
 }

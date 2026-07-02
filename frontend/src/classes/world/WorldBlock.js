@@ -1,4 +1,12 @@
-import BlockData from "../../data/LegacyBlockData.js";
+/*
+ * WorldBlock
+ *
+ * Represents a single block instance at a position in the world.
+ */
+
+import BlockData from '../../data/LegacyBlockData.js';
+
+// CLASS DEFINITIONS
 
 export default class WorldBlock {
     /**

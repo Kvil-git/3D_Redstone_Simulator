@@ -1,96 +1,60 @@
+// IMPORTS
+
 import { position } from '../InputHandler.js';
 import * as WorldHandler from '../../world/WorldHandler.js';
 
-const chunkUpdateLookup = [];
+// CONSTANTS
+
+const chunk_update_lookup = [];
 for (let cx = -3; cx <= 3; cx++) {
     for (let cy = -3; cy <= 3; cy++) {
         for (let cz = -3; cz <= 3; cz++) {
             const dist = Math.abs(cx) + Math.abs(cy) + Math.abs(cz);
-            chunkUpdateLookup.push({ cx, cy, cz, dist })
+            chunk_update_lookup.push({ cx, cy, cz, dist });
         }
     }
 }
-chunkUpdateLookup.sort((a, b) => a.dist - b.dist);
+chunk_update_lookup.sort((a, b) => a.dist - b.dist);
 
-let chunkUpdateIndex = 0;
+// MODULE-LEVEL VARIABLES
+
+const chunk_update_index = 0;
 
 /** @typedef {{cx: number; cy: number; cz: number, lastModifiedAt: number, blocks: any[]}} ServerChunkData */
 /** @typedef {{mesh: any; lastModifiedAt: number}} ClientChunkData */
 
-const chunkFetchStatus = {
+const chunk_fetch_status = {
     inprogress: false,
-}
+};
 
 /** @type {Record<string, ClientChunkData>} */
-const chunkData = {};
+const chunk_data = {};
+
+// PRIVATE FUNCTIONS
 
 /**
- * @param {number} cx 
- * @param {number} cy 
- * @param {number} cz 
- * @param {ServerChunkData} serverChunk 
+ * @param {number} cx
+ * @param {number} cy
+ * @param {number} cz
+ * @param {ServerChunkData} serverChunk
  */
-function processChunkLoad(cx, cy, cz, serverChunk) {
+function _Process_Chunk_Load(cx, cy, cz, serverChunk) {
     const key = `${cx},${cy},${cz}`;
     const data = {
         mesh: null,
         lastModifiedAt: serverChunk.lastModifiedAt,
     };
-    chunkData[key] = data;
+    chunk_data[key] = data;
     console.log('Loading chunk', cx, cy, cz);
-    const chunk = WorldHandler.getChunk(cx, cy, cz, true);
+    const chunk = WorldHandler.Get_Chunk(cx, cy, cz, true);
     data.mesh = chunk.mesh;
-
 }
 
-export function updateExternalWorld() {
+// PUBLIC API
+
+/**
+ * Updates the external world by fetching chunk data from the server.
+ */
+export function Update_External_World() {
     // disabled for now
-    return;
-    if (chunkFetchStatus.inprogress) {
-        return;
-    }
-    if (chunkUpdateIndex < chunkUpdateLookup.length) {
-        const offset = chunkUpdateLookup[chunkUpdateIndex];
-        const cx = offset.cx + Math.floor(position.x / 16);
-        const cy = offset.cy + Math.floor(position.y / 16);
-        const cz = offset.cz + Math.floor(position.z / 16);
-        if (chunkData[`${cx},${cy},${cz}`]) {
-            chunkUpdateIndex++;
-        } else {
-            chunkFetchStatus.inprogress = true;
-            fetch(`/request-world-state/?cx=${cx}&cy=${cy}&cz=${cz}`).then(
-                (response) => response.text()
-            ).then(
-                (raw) => {
-                    if (!raw) {
-                        throw new Error('Server did not send chunk data');
-                    }
-                    if (raw[0] !== '{') {
-                        throw new Error('Server did not send valid JSON for chunk data: ' + raw);
-                    }
-                    setTimeout(() => {
-                        chunkFetchStatus.inprogress = false;
-                    }, 500);
-                    const json = JSON.parse(raw);
-                    if (typeof json !== 'object') {
-                        throw new Error('Invalid server response to request world state');
-                    }
-                    chunkUpdateIndex++;
-                    processChunkLoad(cx, cy, cz, json);
-                }
-            ).catch(async (err) => {
-                console.log('Request world state failed');
-                console.error(err);
-                /*
-                for (let i = 10; i >= 0; i--) {
-                    console.log('Reloading page in ' + i + 'seconds');
-                    await new Promise(resolve => setTimeout(resolve, 1000));
-                }
-                window.location.reload();
-                */
-            });
-        }
-    } else {
-        chunkUpdateIndex = 0;
-    }
 }

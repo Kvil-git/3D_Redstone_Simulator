@@ -1,281 +1,315 @@
+// ============================================================
+// IMPORTS
+// ============================================================
+
 import * as THREE from '../libs/three.module.js';
 import { scene } from '../modules/GraphicsHandler.js';
-import { g } from '../utils/g.js';
-const textureLoader = new THREE.TextureLoader();
-const playerTextureRecord = {};
+import { Set_Global } from '../utils/g.js';
 
-const faceOrder = ['Right', 'Left', 'Top', 'Bottom', 'Front', 'Back'];
+// ============================================================
+// CONSTANTS
+// ============================================================
 
-async function createPlayerTexture(url) {
-  if (playerTextureRecord[url]) {
-    return playerTextureRecord[url];
-  }
-  const texture = await textureLoader.loadAsync(url);
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.magFilter = THREE.NearestFilter;
-  texture.minFilter = THREE.NearestFilter;
-  texture.generateMipmaps = false;
-  playerTextureRecord[url] = texture;
-  return texture;
-}
+const FACE_ORDER = ['Right', 'Left', 'Top', 'Bottom', 'Front', 'Back'];
+const TEXTURE_SIZE = 64;
 
+// ============================================================
+// MODULE-LEVEL VARIABLES
+// ============================================================
 
-function createCubeMaterial(texture, uvMappings) {
-  /** @type {any} */
-  const materials = [];
-  const textureSize = 64;
-  for (const face of faceOrder) {
-    const mapping = uvMappings[face];
-    if (mapping && texture) {
-      const material = new THREE.MeshLambertMaterial({ map: texture.clone() });
-      const [x1, y1, x2, y2] = mapping;
-      const u1 = x1 / textureSize;
-      const v1 = 1 - (y2 / textureSize);
-      const u2 = x2 / textureSize;
-      const v2 = 1 - (y1 / textureSize);
-      material.map.repeat.set(u2 - u1, v2 - v1);
-      material.map.offset.set(u1, v1);
-      material.map.wrapS = THREE.ClampToEdgeWrapping;
-      material.map.wrapT = THREE.ClampToEdgeWrapping;
-      materials.push(material);
-    } else {
-      materials.push(new THREE.MeshLambertMaterial({ color: 0xff00ff })); // Pink for missing faces
+const texture_loader = new THREE.TextureLoader();
+const player_texture_record = {};
+
+const sine_lookup = _Range(-32, 32 + 1, 1)
+    .map(i => 0.1666 * Math.PI * (i / 32))
+    .map(i => Math.sin(i));
+
+// ============================================================
+// PRIVATE FUNCTIONS
+// ============================================================
+
+/**
+ * @param {number} i
+ * @param {number} j
+ * @param {number} [step=1]
+ * @returns {number[]}
+ */
+function _Range(i, j, step = 1) {
+    const arr = [];
+    for (let k = i; k < j; k += step) {
+        arr.push(k);
     }
-  }
-  return materials;
+    return arr;
 }
 
-function range(i, j, step = 1) {
-  const arr = [];
-  for (let k = i; k < j; k += step) {
-    arr.push(k);
-  }
-  return arr;
+/**
+ * @param {string} url
+ * @returns {Promise<THREE.Texture>}
+ */
+async function _Create_Player_Texture(url) {
+    if (player_texture_record[url]) {
+        return player_texture_record[url];
+    }
+    const texture = await texture_loader.loadAsync(url);
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+    texture.magFilter = THREE.NearestFilter;
+    texture.minFilter = THREE.NearestFilter;
+    texture.generateMipmaps = false;
+    player_texture_record[url] = texture;
+    return texture;
 }
 
-const list = range(-32, 32 + 1, 1).map(i => 0.1666 * Math.PI * (i / 32)).map(i => Math.sin(i));
-
-export function applyLegMovement(group) {
-  const [leftLegPivot, rightLegPivot] = group.children.slice(group.children.length - 2);
-  if (!leftLegPivot || !rightLegPivot) {
-    console.error("Leg pivots not found in group");
-    return;
-  }
-  const i = rightLegPivot.userData.lastRotation = ((rightLegPivot.userData.lastRotation || 0) + 1) % list.length;
-  rightLegPivot.rotation.x = list[i];
-  leftLegPivot.rotation.x = -list[i];
+/**
+ * @param {THREE.Texture} texture
+ * @param {Object} uvMappings
+ * @returns {THREE.Material[]}
+ */
+function _Create_Cube_Material(texture, uvMappings) {
+    /** @type {any} */
+    const materials = [];
+    for (const face of FACE_ORDER) {
+        const mapping = uvMappings[face];
+        if (mapping && texture) {
+            const material = new THREE.MeshLambertMaterial({ map: texture.clone() });
+            const [x1, y1, x2, y2] = mapping;
+            const u1 = x1 / TEXTURE_SIZE;
+            const v1 = 1 - (y2 / TEXTURE_SIZE);
+            const u2 = x2 / TEXTURE_SIZE;
+            const v2 = 1 - (y1 / TEXTURE_SIZE);
+            material.map.repeat.set(u2 - u1, v2 - v1);
+            material.map.offset.set(u1, v1);
+            material.map.wrapS = THREE.ClampToEdgeWrapping;
+            material.map.wrapT = THREE.ClampToEdgeWrapping;
+            materials.push(material);
+        } else {
+            materials.push(new THREE.MeshLambertMaterial({ color: 0xff00ff }));
+        }
+    }
+    return materials;
 }
 
-export function applyPlayerPunch(group, elapsed) {
-  group.children
+// ============================================================
+// PUBLIC API
+// ============================================================
+
+/**
+ * Applies walking animation to the player's legs.
+ * @param {THREE.Group} group
+ */
+export function Apply_Leg_Movement(group) {
+    const [leftLegPivot, rightLegPivot] = group.children.slice(group.children.length - 2);
+    if (!leftLegPivot || !rightLegPivot) {
+        return;
+    }
+    const i = rightLegPivot.userData.lastRotation = ((rightLegPivot.userData.lastRotation || 0) + 1) % sine_lookup.length;
+    rightLegPivot.rotation.x = sine_lookup[i];
+    leftLegPivot.rotation.x = -sine_lookup[i];
 }
 
-export function applyPlayerPose(group, player, x, y, z, yaw, pitch) {
-  try {
+/**
+ * @param {THREE.Group} group
+ * @param {number} elapsed
+ */
+export function Apply_Player_Punch(group, elapsed) {
+    group.children;
+}
+
+/**
+ * Applies position and rotation to the player mesh, with smooth head/body separation.
+ * @param {THREE.Group} group
+ * @param {Object} player
+ * @param {number} x
+ * @param {number} y
+ * @param {number} z
+ * @param {number} yaw
+ * @param {number} pitch
+ */
+export function Apply_Player_Pose(group, player, x, y, z, yaw, pitch) {
     if (!group?.parent || !group?.position) {
-      console.error("Invalid group or group position");
-      return;
+        return;
     }
     if (isNaN(x) || isNaN(y) || isNaN(z) || isNaN(yaw) || isNaN(pitch)) {
-      console.error("Invalid positions:", x, y, z, "or rotations:", yaw, pitch);
-      return;
+        return;
     }
 
-    group.position.set(x, y-22/16, z);
+    group.position.set(x, y - 22 / 16, z);
 
-    g("group", group);
+    Set_Global('group', group);
 
     if (typeof group.userData.yaw !== 'number') {
-      group.userData.yaw = yaw;
-      group.userData.head = 0;
-      group.rotation.set(0, group.userData.yaw, 0);
+        group.userData.yaw = yaw;
+        group.userData.head = 0;
+        group.rotation.set(0, group.userData.yaw, 0);
     }
-    let yd = yaw - group.userData.yaw - group.userData.head;
+    const yd = yaw - group.userData.yaw - group.userData.head;
     if (Math.abs(yd) > 0.0001) {
-      group.userData.head += yd;
-      const d = Math.abs(group.userData.head) - 0.6;
-      if (d > 0) {
-        group.userData.head = 0.6 * Math.sign(group.userData.head);
-        group.userData.yaw += d * Math.sign(yd);
-        const nyd = yaw - group.userData.yaw - group.userData.head;
-        if (Math.abs(nyd) > Math.abs(yd)) {
-          throw new Error(`Invalid math: ${JSON.stringify({ yd, nyd, excess: d, userData: group.userData })}`);
+        group.userData.head += yd;
+        const d = Math.abs(group.userData.head) - 0.6;
+        if (d > 0) {
+            group.userData.head = 0.6 * Math.sign(group.userData.head);
+            group.userData.yaw += d * Math.sign(yd);
+            const nyd = yaw - group.userData.yaw - group.userData.head;
+            if (Math.abs(nyd) > Math.abs(yd)) {
+                throw new Error(`Invalid math: ${JSON.stringify({ yd, nyd, excess: d, userData: group.userData })}`);
+            }
         }
-      }
-      const child = group.children[0];
-      child.rotation.set(0, group.userData.head - Math.PI * 2, 0);
-      child.rotateOnAxis(new THREE.Vector3(1, 0, 0), Math.PI + pitch / 2);
-      group.rotation.set(0, group.userData.yaw, 0);
+        const child = group.children[0];
+        child.rotation.set(0, group.userData.head - Math.PI * 2, 0);
+        child.rotateOnAxis(new THREE.Vector3(1, 0, 0), Math.PI + pitch / 2);
+        group.rotation.set(0, group.userData.yaw, 0);
     }
-  } catch (err) {
-    console.error("Error applying player pose:", err);
-    console.error("Group userData:", group.userData);
-    console.error("Group position:", group.position);
-    console.error("Yaw and pitch:", yaw, pitch);
-    console.error("Player object:", player);
-    console.error(err);
-  }
-
-
-  if (Math.abs(1) > 0.005) {
-    /*  let head = group.userData.head + yd;
-      console.log("Yaw difference:", yd, "Head before adjustment:", group.children[0].rotation.y);
-      if (head > 0.4) {
-        const excess = head - 0.4;
-        head = 0.4;
-        group.userData.head += excess;
-        console.log(`./PlayerModel.js:${97}`, excess);
-      } else if (head < -0.4) {
-        const excess = head + 0.4;
-        head = -0.4;
-        group.userData.head += excess;
-        console.log(`./PlayerModel.js:${102}`, excess);
-      } else {
-        group.userData.head = yaw;
-        console.log(yaw);
-      }
-      group.userData.yaw = yaw;
-      group.children[0].rotation.set(0, group.userData.head - Math.PI, 0);
-      group.rotation.set(0, group.userData.yaw, 0);
-      console.log("Updated body rotation:", head, "Updated head rotation:", group.userData.head, "d", yaw - group.userData.yaw);
-  */
-  }
 }
 
-g('applyPlayerPose', applyPlayerPose);
+Set_Global('Apply_Player_Pose', Apply_Player_Pose);
 
-export async function createPlayerMesh(name) {
-  const prefix = '/3D-Redstone-Simulator/frontend/assets/skins';
-  const isAuthor = name && (name.toLowerCase().startsWith("gui") || name.toLowerCase().startsWith("gravy"));
-  const group = new THREE.Group();
-  group.name = name;
-  const playerTexture = await createPlayerTexture(`${prefix}/${isAuthor ? 'gravyness.png' : Math.random() > 0.5 ? 'a.png' : 'b.png'}`);
-  // Head (8x8x8 pixels)
-  const headGeometry = new THREE.BoxGeometry(8 / 16, 8 / 16, 8 / 16, 1, 1, 1);
-  const headUV = {
-    Right: [0, 8, 8, 16],    // Head Right
-    Left: [16, 8, 24, 16],   // Head Left  
-    Top: [8, 0, 16, 8],      // Head Top
-    Bottom: [16, 0, 24, 8],  // Head Bottom
-    Front: [8, 8, 16, 16],   // Head Front
-    Back: [24, 8, 32, 16]    // Head Back
-  };
-  const headMaterials = createCubeMaterial(playerTexture, headUV);
-  const head = new THREE.Mesh(headGeometry, headMaterials);
-  head.name = "Head";
-  head.position.set(0, 22 / 16, 0); // Position head at top
+/**
+ * Creates a full player mesh (head, body, arms, legs) with textured skin.
+ * @param {string} name
+ * @returns {Promise<THREE.Group>}
+ */
+export async function Create_Player_Mesh(name) {
+    const prefix = '/3D-Redstone-Simulator/frontend/assets/skins';
+    const is_author = name && (
+        name.toLowerCase().startsWith('gui')
+        || name.toLowerCase().startsWith('gravy')
+    );
+    const group = new THREE.Group();
+    group.name = name;
+    const playerTexture = await _Create_Player_Texture(
+        `${prefix}/${is_author ? 'gravyness.png' : Math.random() > 0.5 ? 'a.png' : 'b.png'}`,
+    );
 
-  // Body/Torso (8x12x4 pixels)
-  const bodyGeometry = new THREE.BoxGeometry(8 / 16, 12 / 16, 4 / 16, 1, 1, 1);
-  const bodyUV = {
-    Right: [16, 20, 20, 32],   // Torso Right
-    Left: [28, 20, 32, 32],    // Torso Left
-    Top: [20, 16, 28, 20],     // Torso Top
-    Bottom: [28, 16, 36, 20],  // Torso Bottom
-    Front: [20, 20, 28, 32],   // Torso Front
-    Back: [32, 20, 40, 32]     // Torso Back
-  };
-  const bodyMaterials = createCubeMaterial(playerTexture, bodyUV);
-  const body = new THREE.Mesh(bodyGeometry, bodyMaterials);
-  body.name = "Body";
-  body.position.set(0, 12 / 16, 0);
+    // Head (8x8x8 pixels)
+    const head_geometry = new THREE.BoxGeometry(8 / 16, 8 / 16, 8 / 16, 1, 1, 1);
+    const head_uv = {
+        Right: [0, 8, 8, 16],
+        Left: [16, 8, 24, 16],
+        Top: [8, 0, 16, 8],
+        Bottom: [16, 0, 24, 8],
+        Front: [8, 8, 16, 16],
+        Back: [24, 8, 32, 16],
+    };
+    const head_materials = _Create_Cube_Material(playerTexture, head_uv);
+    const head = new THREE.Mesh(head_geometry, head_materials);
+    head.name = 'Head';
+    head.position.set(0, 22 / 16, 0);
 
-  // Right Arm (4x12x4 pixels)
-  const rightArmGeometry = new THREE.BoxGeometry(4 / 16, 12 / 16, 4 / 16, 1, 1, 1);
-  const rightArmUV = {
-    Right: [40, 20, 44, 32],   // Right Arm Right
-    Left: [48, 20, 52, 32],    // Right Arm Left
-    Top: [44, 16, 48, 20],     // Right Arm Top
-    Bottom: [48, 16, 52, 20],  // Right Arm Bottom
-    Front: [44, 20, 48, 32],   // Right Arm Front
-    Back: [52, 20, 56, 32]     // Right Arm Back
-  };
-  const rightArmMaterials = createCubeMaterial(playerTexture, rightArmUV);
-  const rightArm = new THREE.Mesh(rightArmGeometry, rightArmMaterials);
-  rightArm.name = "RightArm";
-  rightArm.position.set(-6 / 16, 12 / 16, 0); // Position to left side (from player's perspective)
+    // Body/Torso (8x12x4 pixels)
+    const body_geometry = new THREE.BoxGeometry(8 / 16, 12 / 16, 4 / 16, 1, 1, 1);
+    const body_uv = {
+        Right: [16, 20, 20, 32],
+        Left: [28, 20, 32, 32],
+        Top: [20, 16, 28, 20],
+        Bottom: [28, 16, 36, 20],
+        Front: [20, 20, 28, 32],
+        Back: [32, 20, 40, 32],
+    };
+    const body_materials = _Create_Cube_Material(playerTexture, body_uv);
+    const body = new THREE.Mesh(body_geometry, body_materials);
+    body.name = 'Body';
+    body.position.set(0, 12 / 16, 0);
 
-  // Left Arm (4x12x4 pixels) - Using 1.8+ skin format
-  const leftArmGeometry = new THREE.BoxGeometry(4 / 16, 12 / 16, 4 / 16, 1, 1, 1);
-  const leftArmUV = {
-    Right: [32, 52, 36, 64],   // Left Arm Right
-    Left: [40, 52, 44, 64],    // Left Arm Left
-    Top: [36, 48, 40, 52],     // Left Arm Top
-    Bottom: [40, 48, 44, 52],  // Left Arm Bottom
-    Front: [36, 52, 40, 64],   // Left Arm Front
-    Back: [44, 52, 48, 64]     // Left Arm Back
-  };
-  const leftArmMaterials = createCubeMaterial(playerTexture, leftArmUV);
-  const leftArm = new THREE.Mesh(leftArmGeometry, leftArmMaterials);
-  leftArm.name = "LeftArm";
-  leftArm.position.set((6+0.5) / 16, 12 / 16, 0); // Position to right side (from player's perspective)
+    // Right Arm (4x12x4 pixels)
+    const right_arm_geometry = new THREE.BoxGeometry(4 / 16, 12 / 16, 4 / 16, 1, 1, 1);
+    const right_arm_uv = {
+        Right: [40, 20, 44, 32],
+        Left: [48, 20, 52, 32],
+        Top: [44, 16, 48, 20],
+        Bottom: [48, 16, 52, 20],
+        Front: [44, 20, 48, 32],
+        Back: [52, 20, 56, 32],
+    };
+    const right_arm_materials = _Create_Cube_Material(playerTexture, right_arm_uv);
+    const right_arm = new THREE.Mesh(right_arm_geometry, right_arm_materials);
+    right_arm.name = 'RightArm';
+    right_arm.position.set(-6 / 16, 12 / 16, 0);
 
-  // Right Leg (4x12x4 pixels)
-  const rightLegGeometry = new THREE.BoxGeometry(4 / 16, 12 / 16, 4 / 16, 1, 1, 1);
-  const rightLegUV = {
-    Right: [0, 20, 4, 32],     // Right Leg Right
-    Left: [8, 20, 12, 32],     // Right Leg Left
-    Top: [4, 16, 8, 20],       // Right Leg Top
-    Bottom: [8, 16, 12, 20],   // Right Leg Bottom
-    Front: [4, 20, 8, 32],     // Right Leg Front
-    Back: [12, 20, 16, 32]     // Right Leg Back
-  };
-  const rightLegMaterials = createCubeMaterial(playerTexture, rightLegUV);
-  const rightLeg = new THREE.Mesh(rightLegGeometry, rightLegMaterials);
-  rightLeg.name = "RightLeg";
-  rightLeg.position.set(0, -(6+0.5) / 16, 0); // Position relative to pivot point
+    // Left Arm (4x12x4 pixels) - Using 1.8+ skin format
+    const left_arm_geometry = new THREE.BoxGeometry(4 / 16, 12 / 16, 4 / 16, 1, 1, 1);
+    const left_arm_uv = {
+        Right: [32, 52, 36, 64],
+        Left: [40, 52, 44, 64],
+        Top: [36, 48, 40, 52],
+        Bottom: [40, 48, 44, 52],
+        Front: [36, 52, 40, 64],
+        Back: [44, 52, 48, 64],
+    };
+    const left_arm_materials = _Create_Cube_Material(playerTexture, left_arm_uv);
+    const left_arm = new THREE.Mesh(left_arm_geometry, left_arm_materials);
+    left_arm.name = 'LeftArm';
+    left_arm.position.set((6 + 0.5) / 16, 12 / 16, 0);
 
-  // Create pivot group for right leg
-  const rightLegPivot = new THREE.Group();
-  rightLegPivot.name = "RightLegPivot";
-  rightLegPivot.position.set(-2 / 16, 6 / 16, 0); // Pivot at top of leg
-  rightLegPivot.add(rightLeg);
+    // Right Leg (4x12x4 pixels)
+    const right_leg_geometry = new THREE.BoxGeometry(4 / 16, 12 / 16, 4 / 16, 1, 1, 1);
+    const right_leg_uv = {
+        Right: [0, 20, 4, 32],
+        Left: [8, 20, 12, 32],
+        Top: [4, 16, 8, 20],
+        Bottom: [8, 16, 12, 20],
+        Front: [4, 20, 8, 32],
+        Back: [12, 20, 16, 32],
+    };
+    const right_leg_materials = _Create_Cube_Material(playerTexture, right_leg_uv);
+    const right_leg = new THREE.Mesh(right_leg_geometry, right_leg_materials);
+    right_leg.name = 'RightLeg';
+    right_leg.position.set(0, -(6 + 0.5) / 16, 0);
 
-  // Left Leg (4x12x4 pixels) - Using 1.8+ skin format
-  const leftLegGeometry = new THREE.BoxGeometry(4 / 16, 12 / 16, 4 / 16, 1, 1, 1);
-  const leftLegUV = {
-    Right: [16, 52, 20, 64],   // Left Leg Right
-    Left: [24, 52, 28, 64],    // Left Leg Left
-    Top: [20, 48, 24, 52],     // Left Leg Top
-    Bottom: [24, 48, 28, 52],  // Left Leg Bottom
-    Front: [20, 52, 24, 64],   // Left Leg Front
-    Back: [28, 52, 32, 64]     // Left Leg Back
-  };
-  const leftLegMaterials = createCubeMaterial(playerTexture, leftLegUV);
-  const leftLeg = new THREE.Mesh(leftLegGeometry, leftLegMaterials);
-  leftLeg.name = "LeftLeg";
-  leftLeg.position.set(0, -6 / 16, 0); // Position relative to pivot point
+    // Create pivot group for right leg
+    const right_leg_pivot = new THREE.Group();
+    right_leg_pivot.name = 'RightLegPivot';
+    right_leg_pivot.position.set(-2 / 16, 6 / 16, 0);
+    right_leg_pivot.add(right_leg);
 
-  // Create pivot group for left leg
-  const leftLegPivot = new THREE.Group();
-  leftLegPivot.name = "LeftLegPivot";
-  leftLegPivot.position.set(2 / 16, 6 / 16, 0); // Pivot at top of leg
-  leftLegPivot.add(leftLeg);
+    // Left Leg (4x12x4 pixels) - Using 1.8+ skin format
+    const left_leg_geometry = new THREE.BoxGeometry(4 / 16, 12 / 16, 4 / 16, 1, 1, 1);
+    const left_leg_uv = {
+        Right: [16, 52, 20, 64],
+        Left: [24, 52, 28, 64],
+        Top: [20, 48, 24, 52],
+        Bottom: [24, 48, 28, 52],
+        Front: [20, 52, 24, 64],
+        Back: [28, 52, 32, 64],
+    };
+    const left_leg_materials = _Create_Cube_Material(playerTexture, left_leg_uv);
+    const left_leg = new THREE.Mesh(left_leg_geometry, left_leg_materials);
+    left_leg.name = 'LeftLeg';
+    left_leg.position.set(0, -6 / 16, 0);
 
-  group.add(head);
-  group.add(body);
-  const rightArmGroup = new THREE.Group();
-  rightArmGroup.name = `${rightArm.name}Group`;
-  rightArmGroup.position.set(-6 / 16, (8+10) / 16, 0);
-  
-  window["myList"]&&window["myList"].push(rightArmGroup);
-  rightArm.position.set(0, -6 / 16, 0);
-  rightArmGroup.add(rightArm);
-  group.add(rightArmGroup);
-  const leftArmGroup = new THREE.Group();
-  leftArmGroup.name = `${leftArm.name}Group`;
-  leftArmGroup.position.set(6 / 16, (8+10) / 16, 0);
-  leftArm.position.set(0, -6 / 16, 0);
-  leftArmGroup.add(leftArm);
-  group.add(leftArmGroup);
-  group.add(rightLegPivot);
-  group.add(leftLegPivot);
+    // Create pivot group for left leg
+    const left_leg_pivot = new THREE.Group();
+    left_leg_pivot.name = 'LeftLegPivot';
+    left_leg_pivot.position.set(2 / 16, 6 / 16, 0);
+    left_leg_pivot.add(left_leg);
 
-  scene.add(group);
-  return group;
+    group.add(head);
+    group.add(body);
+
+    const right_arm_group = new THREE.Group();
+    right_arm_group.name = `${right_arm.name}Group`;
+    right_arm_group.position.set(-6 / 16, (8 + 10) / 16, 0);
+
+    right_arm.position.set(0, -6 / 16, 0);
+    right_arm_group.add(right_arm);
+    group.add(right_arm_group);
+
+    const left_arm_group = new THREE.Group();
+    left_arm_group.name = `${left_arm.name}Group`;
+    left_arm_group.position.set(6 / 16, (8 + 10) / 16, 0);
+    left_arm.position.set(0, -6 / 16, 0);
+    left_arm_group.add(left_arm);
+    group.add(left_arm_group);
+
+    group.add(right_leg_pivot);
+    group.add(left_leg_pivot);
+
+    scene.add(group);
+    return group;
 }
-export function initializePunchAnimation(target) {
-  throw new Error('Function not implemented.');
-}
 
+/**
+ * @param {any} target
+ */
+export function Initialize_Punch_Animation(target) {
+    throw new Error('Function not implemented.');
+}

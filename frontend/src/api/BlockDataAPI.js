@@ -1,47 +1,69 @@
-// Backend API adapter for BlockData
-// This file handles communication with the backend block data API
+/*
+ * Block Data API
+ *
+ * Handles communication with the backend block data API endpoints.
+ */
 
-const BACKEND_URL = 'http://localhost:3000'; // Adjust as needed
+// CONSTANTS
 
-export async function loadBlockDataFromBackend() {
-  try {
-    const response = await fetch(`${BACKEND_URL}/api/blocks`);
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
+const BACKEND_URL = 'http://localhost:3000';
+
+// PUBLIC API
+
+/**
+ * Load all block definitions from the backend.
+ * @returns {Promise<object>} Block data object (empty object on failure).
+ */
+export async function Load_Block_Data_From_Backend() {
+    try {
+        const response = await fetch(`${BACKEND_URL}/api/blocks`);
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        return await response.json();
+    } catch (error) {
+        console.error('Failed to load block data from backend:', error);
+        return {};
     }
-    const data = await response.json();
-    return data;
-  } catch (error) {
-    console.error('Failed to load block data from backend:', error);
-    // Return empty object on failure, fallback to hardcoded data
-    return {};
-  }
 }
 
-export async function getBlockDataFromBackend(blockId) {
-  try {
-    const response = await fetch(`${BACKEND_URL}/api/blocks/${blockId}`);
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
+/**
+ * Load a single block definition by ID.
+ * @param {number|string} block_id
+ * @returns {Promise<object|null>} Block data or null on failure.
+ */
+export async function Get_Block_Data_From_Backend(block_id) {
+    try {
+        const response = await fetch(`${BACKEND_URL}/api/blocks/${block_id}`);
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        return await response.json();
+    } catch (error) {
+        console.error(`Failed to load block data for ID ${block_id}:`, error);
+        return null;
     }
-    const data = await response.json();
-    return data;
-  } catch (error) {
-    console.error(`Failed to load block data for ID ${blockId}:`, error);
-    return null;
-  }
 }
 
-export async function loadBlockTexture(blockId) {
-  try {
-    const response = await fetch(`${BACKEND_URL}/api/blocks/${blockId}/texture`);
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
+/**
+ * Load the texture path for a block by ID.
+ * @param {number|string} block_id
+ * @returns {Promise<string|null>} Texture path or null on failure.
+ */
+export async function Load_Block_Texture(block_id) {
+    try {
+        const response = await fetch(
+            `${BACKEND_URL}/api/blocks/${block_id}/texture`,
+        );
+        if (!response.ok) {
+            throw new Error(`HTTP error! status: ${response.status}`);
+        }
+        const data = await response.json();
+        return data.texture;
+    } catch (error) {
+        console.error(
+            `Failed to load texture for block ID ${block_id}:`, error,
+        );
+        return null;
     }
-    const data = await response.json();
-    return data.texture;
-  } catch (error) {
-    console.error(`Failed to load texture for block ID ${blockId}:`, error);
-    return null;
-  }
 }

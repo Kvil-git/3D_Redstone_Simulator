@@ -12,7 +12,7 @@ export default async function block(packet, _ctx) {
         x: packet.x,
         y: packet.y,
         z: packet.z,
-        b: packet.b,
-        id: packet.id,
+        b: packet.bid,
+        id: packet.entityId,
     });
 }

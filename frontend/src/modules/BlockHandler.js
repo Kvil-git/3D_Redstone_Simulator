@@ -1,180 +1,281 @@
-import { g } from "../utils/g.js";
-import { noise4d } from "../libs/SimplexNoise.js";
+/*
+ * BlockHandler
+ *
+ * Texture resolution and block-data lookup utilities.
+ */
+
+import { Set_Global } from '../utils/g.js';
+import { noise4d } from '../libs/SimplexNoise.js';
+
+// CONSTANTS
 
 export const FALLBACK_TEXTURE = 'unknown.png';
 
-/**
- * @param {'top' | 'bottom' | 'left' | 'right' | 'front' | 'back'} side
- */
-function getSideId(side) {
-  return ({
-    'top': 0,
-    'bottom': 1,
-    'left': 2,
-    'right': 3,
-    'front': 4,
-    'back': 5,
-  }[side]);
-}
+// MODULE-LEVEL VARIABLES
+
+const WARN_MISSING = {};
+
+// PRIVATE FUNCTIONS
 
 /**
+ * Convert a numeric side ID to a side name string.
  * @param {number} side
- * @returns {'top' | 'bottom' | 'left' | 'right' | 'front' | 'back'}
+ * @returns {string|undefined}
  */
-function getSideName(side) {
-  return ({
-    '0': 'left',
-    '1': 'right',
-    '2': 'front',
-    '3': 'back',
-    '4': 'top',
-    '5': 'bottom',
-  }[side]);
+function Get_Side_Name(side) {
+    return ({
+        '0': 'left',
+        '1': 'right',
+        '2': 'front',
+        '3': 'back',
+        '4': 'top',
+        '5': 'bottom',
+    }[side]);
 }
 
-const warnMissing = {};
+// PUBLIC API
 
 /**
- * @param {any} blockData
- * @param {number} sideNumber
- * @param {number} x Optional block position to aid in random texture selection
- * @param {number} y
- * @param {number} z
+ * Resolve the best texture for a block on a given side.
+ * @param {any}    block_data
+ * @param {number} side_number
+ * @param {number} [x]
+ * @param {number} [y]
+ * @param {number} [z]
  * @returns {string}
  */
-export function getTextureFromBlock(blockData, sideNumber, x = 0, y = 0, z = 0) {
-  if (blockData?.texture && typeof blockData?.texture === 'string' && blockData.texture !== FALLBACK_TEXTURE) {
-    return blockData.texture;
-  }
-  const options = ['texture', 'textures', 'textureList'];
-  const entries = [];
-  for (const opt of options) {
-    if (blockData?.hasOwnProperty(opt)) {
-      entries.push([1, blockData, opt]);
-      if (typeof blockData[opt] === 'function') {
-        entries[entries.length - 1][0] += 10;
-      }
+export function Get_Texture_From_Block(
+    block_data, side_number, x = 0, y = 0, z = 0,
+) {
+    // Direct string texture (fast path)
+    if (
+        block_data?.texture
+        && typeof block_data?.texture === 'string'
+        && block_data.texture !== FALLBACK_TEXTURE
+    ) {
+        return block_data.texture;
     }
-    if (blockData?.data?.hasOwnProperty(opt)) {
-      entries.push([2, blockData?.data, opt]);
-      if (typeof blockData[opt] === 'function') {
-        entries[entries.length - 1][0] += 10;
-      }
-    }
-    if (blockData?.data?.data?.hasOwnProperty(opt)) {
-      entries.push([3, blockData?.data?.data, opt]);
-      if (typeof blockData[opt] === 'function') {
-        entries[entries.length - 1][0] += 10;
-      }
-    }
-  }
-  const list = entries.sort((a, b) => a[0] - b[0]).map(([, obj, key]) => obj[key]);
-  const filtered = list.flatMap(a => typeof a === 'string' && a && a !== FALLBACK_TEXTURE ? [a] : a instanceof Array ? a : []);
 
-  if (filtered.length === 0) {
-    if (!warnMissing[blockData?.id]) {
-      warnMissing[blockData?.id] = true;
-      console.warn("Block data is missing texture information entirely:", blockData);
-    }
-    return FALLBACK_TEXTURE;
-  }
-  const candidates = [];
-  for (const value of filtered) {
-    if (value && typeof value === "string") {
-      candidates.push(value);
-      continue;
-    }
-    if (!value || (value instanceof Array && !value.length)) {
-      continue;
-    }
-    if (value instanceof Array && value.length === 1 && value[0] && typeof value[0] === 'string') {
-      candidates.push(value[0]);
-      continue;
-    }
-    if (value instanceof Array && value.length === 2 && value[0] && value[1]) {
-      candidates.push(value[sideNumber === 4 || sideNumber === 5 ? 0 : 1]);
-      continue;
-    }
-    if (value instanceof Array && value.length === 3 && value[0] && value[1] && value[2]) {
-      candidates.push(value[sideNumber < 4 ? 1 : sideNumber === 4 ? 0 : 2]);
-      continue;
-    }
-    if (value instanceof Array && value.length === 6 && value[sideNumber]) {
-      candidates.push(value[sideNumber]);
-      continue;
-    }
-    if (value instanceof Array && value.length > 0) {
-      const random_index = Math.abs(
-        Math.floor(noise4d(x, y, z, sideNumber) * 1000)
-      ) % value.length;
-      candidates.push(value[random_index]);
-      continue;
-    }
-    if (!(value instanceof Array) && typeof value === 'object') {
-      const sideName = getSideName(sideNumber);
-      if (!value[sideName]) {
-        console.warn(`Missing texture for side "${sideName}" on block with object texture`);
-        if (blockData.id !== 10) {
-          continue;
+    const options = ['texture', 'textures', 'textureList'];
+    const entries = [];
+
+    for (const opt of options) {
+        if (Object.prototype.hasOwnProperty.call(block_data, opt)) {
+            entries.push([1, block_data, opt]);
+            if (typeof block_data[opt] === 'function') {
+                entries[entries.length - 1][0] += 10;
+            }
         }
-      }
-      if (value[sideName]) {
-        candidates.push(value[sideName]);
-      }
+        if (block_data?.data && Object.prototype.hasOwnProperty.call(block_data.data, opt)) {
+            entries.push([2, block_data?.data, opt]);
+            if (typeof block_data[opt] === 'function') {
+                entries[entries.length - 1][0] += 10;
+            }
+        }
+        if (
+            block_data?.data?.data
+            && Object.prototype.hasOwnProperty.call(
+                block_data.data.data, opt,
+            )
+        ) {
+            entries.push([3, block_data?.data?.data, opt]);
+            if (typeof block_data[opt] === 'function') {
+                entries[entries.length - 1][0] += 10;
+            }
+        }
     }
-    if (value instanceof Function) {
-      const texture = value.call(blockData.data, sideNumber, x, y, z);
-      if (!value.includes(texture)) {
-        console.warn(`Texture list for side "${getSideName(sideNumber)}" (${sideNumber}) at ${x},${y},${z} returned a value out of the declared texture list options`);
-      }
-      if (value && typeof texture === 'string') {
-        candidates.push(texture);
-      } else {
-        console.warn(`Texture list for side "${getSideName(sideNumber)}" (${sideNumber}) at ${x},${y},${z} returned`, texture);
-      }
+
+    const sorted = entries
+        .sort((a, b) => a[0] - b[0])
+        .map(([, obj, key]) => obj[key]);
+
+    const filtered = sorted.flatMap(
+        a => (
+            typeof a === 'string' && a && a !== FALLBACK_TEXTURE
+                ? [a]
+                : a instanceof Array
+                    ? a
+                    : []
+        ),
+    );
+
+    if (filtered.length === 0) {
+        if (!WARN_MISSING[block_data?.id]) {
+            WARN_MISSING[block_data?.id] = true;
+            console.warn(
+                'Block data is missing texture information entirely:',
+                block_data,
+            );
+        }
+        return FALLBACK_TEXTURE;
     }
-  }
-  const refiltered = candidates.filter(a => a && a !== FALLBACK_TEXTURE);
-  if (refiltered.length === 0) {
-    if (!warnMissing[blockData?.id]) {
-      warnMissing[blockData?.id] = true;
-      console.warn("Block data texture information is empty after processing:", blockData);
+
+    const candidates = [];
+
+    for (const value of filtered) {
+        if (value && typeof value === 'string') {
+            candidates.push(value);
+            continue;
+        }
+        if (!value || (value instanceof Array && !value.length)) {
+            continue;
+        }
+        if (
+            value instanceof Array
+            && value.length === 1
+            && value[0]
+            && typeof value[0] === 'string'
+        ) {
+            candidates.push(value[0]);
+            continue;
+        }
+        if (
+            value instanceof Array
+            && value.length === 2
+            && value[0]
+            && value[1]
+        ) {
+            candidates.push(
+                value[side_number === 4 || side_number === 5 ? 0 : 1],
+            );
+            continue;
+        }
+        if (
+            value instanceof Array
+            && value.length === 3
+            && value[0]
+            && value[1]
+            && value[2]
+        ) {
+            candidates.push(
+                value[
+                    side_number < 4
+                        ? 1
+                        : side_number === 4
+                            ? 0
+                            : 2
+                ],
+            );
+            continue;
+        }
+        if (value instanceof Array && value.length === 6 && value[side_number]) {
+            candidates.push(value[side_number]);
+            continue;
+        }
+        if (value instanceof Array && value.length > 0) {
+            const random_index = Math.abs(
+                Math.floor(noise4d(x, y, z, side_number) * 1000),
+            ) % value.length;
+            candidates.push(value[random_index]);
+            continue;
+        }
+        if (!(value instanceof Array) && typeof value === 'object') {
+            const side_name = Get_Side_Name(side_number);
+            if (!value[side_name]) {
+                console.warn(
+                    'Missing texture for side '
+                    + `"${side_name}" on block with object texture`,
+                );
+                if (block_data.id !== 10) {
+                    continue;
+                }
+            }
+            if (value[side_name]) {
+                candidates.push(value[side_name]);
+            }
+        }
+        if (value instanceof Function) {
+            const texture = value.call(
+                block_data.data, side_number, x, y, z,
+            );
+            if (!value.includes(texture)) {
+                console.warn(
+                    'Texture list for side '
+                    + `"${Get_Side_Name(side_number)}" `
+                    + `(${side_number}) at ${x},${y},${z} returned `
+                    + 'a value out of the declared texture list options',
+                );
+            }
+            if (value && typeof texture === 'string') {
+                candidates.push(texture);
+            } else {
+                console.warn(
+                    'Texture list for side '
+                    + `"${Get_Side_Name(side_number)}" `
+                    + `(${side_number}) at ${x},${y},${z} returned`,
+                    texture,
+                );
+            }
+        }
     }
-    return;
-  }
-  return refiltered.find(Boolean);
+
+    const refiltered = candidates.filter(
+        a => a && a !== FALLBACK_TEXTURE,
+    );
+
+    if (refiltered.length === 0) {
+        if (!WARN_MISSING[block_data?.id]) {
+            WARN_MISSING[block_data?.id] = true;
+            console.warn(
+                'Block data texture information is empty after '
+                + 'processing:',
+                block_data,
+            );
+        }
+        return;
+    }
+
+    return refiltered.find(Boolean);
 }
 
-
-export function getTextureListFromBlock(block) {
-  if (block.textureList) {
-    return block.textureList;
-  }
-  if (typeof block.texture === 'string') {
-    return [block.texture];
-  }
-  if (typeof block.texture === 'object') {
-    return [
-      block.texture[getSideName(0)],
-      block.texture[getSideName(1)],
-      block.texture[getSideName(2)],
-      block.texture[getSideName(3)],
-      block.texture[getSideName(4)],
-      block.texture[getSideName(5)],
-    ];
-  }
-  console.warn("Texture list is empty and block is fully out of");
-  return [];
+/**
+ * Get the texture list for a block.
+ * @param {any} block
+ * @returns {string[]}
+ */
+export function Get_Texture_List_From_Block(block) {
+    if (block.textureList) {
+        return block.textureList;
+    }
+    if (typeof block.texture === 'string') {
+        return [block.texture];
+    }
+    if (typeof block.texture === 'object') {
+        return [
+            block.texture[Get_Side_Name(0)],
+            block.texture[Get_Side_Name(1)],
+            block.texture[Get_Side_Name(2)],
+            block.texture[Get_Side_Name(3)],
+            block.texture[Get_Side_Name(4)],
+            block.texture[Get_Side_Name(5)],
+        ];
+    }
+    console.warn('Texture list is empty and block is fully out of');
+    return [];
 }
-export function getBlockTexture(block, side) {
-  if (!block || typeof side !== 'number') {
-    console.warn("Invalid parameters passed to getBlockTexture:", { block, side });
-    return FALLBACK_TEXTURE;
-  }
 
-  const texture = getTextureFromBlock(block, side);
-  console.log("getBlockTexture result:", { blockId: block?.id, side, texture });
-  return texture || FALLBACK_TEXTURE;
+/**
+ * Get the texture for a specific block and side.
+ * @param {any}    block
+ * @param {number} side
+ * @returns {string}
+ */
+export function Get_Block_Texture(block, side) {
+    if (!block || typeof side !== 'number') {
+        console.warn(
+            'Invalid parameters passed to Get_Block_Texture:',
+            { block, side },
+        );
+        return FALLBACK_TEXTURE;
+    }
+
+    const texture = Get_Texture_From_Block(block, side);
+    console.log(
+        'Get_Block_Texture result:',
+        { blockId: block?.id, side, texture },
+    );
+    return texture || FALLBACK_TEXTURE;
 }
-g("getTextureFromBlock", getTextureFromBlock);
-g("getTextureListFromBlock", getTextureListFromBlock);
+
+Set_Global('getTextureFromBlock', Get_Texture_From_Block);
+Set_Global('getTextureListFromBlock', Get_Texture_List_From_Block);

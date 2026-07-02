@@ -1,75 +1,104 @@
-import Performancer from "../classes/Performancer.js"
+/*
+ * GameLoopHandler
+ *
+ * Fixed-timestep game loop with variable rendering and overflow
+ * protection.
+ */
 
-const isConstantTime = false;
-const period = 1000 / 60; // 60 FPS
+import Performancer from '../classes/Performancer.js';
 
-let extraMs = 0;
-let lastTime = performance.now();
+// CONSTANTS
+
+const IS_CONSTANT_TIME = false;
+const PERIOD = 1000 / 60; // 60 FPS
+
+// MODULE-LEVEL VARIABLES
+
+let extra_ms      = 0;
+let last_time     = performance.now();
 let performancer;
-let isRunning = false;
+let is_running    = false;
 
-let updateFunc;
-let drawFunc;
-let overflowFunc;
+let update_func;
+let draw_func;
+let overflow_func;
 
 let frame = 0;
 
-function update() {
-    let delta = extraMs - lastTime + (lastTime = performance.now());
-    performancer.update(delta);
-    if (isConstantTime) {
-        updateFunc(frame);
+// PRIVATE FUNCTIONS
+
+/**
+ * Main loop iteration.
+ */
+function _Update() {
+    let delta = extra_ms - last_time
+        + (last_time = performance.now());
+
+    performancer.Update(delta);
+
+    if (IS_CONSTANT_TIME) {
+        update_func(frame);
         frame++;
-        drawFunc();
+        draw_func();
     } else {
-        if (delta < period) {
-            extraMs = delta;
-        } else if (delta > period * 16) {
+        if (delta < PERIOD) {
+            extra_ms = delta;
+        } else if (delta > PERIOD * 16) {
             if (delta > 3000) {
-                overflowFunc(delta);
+                overflow_func(delta);
             } else {
-                updateFunc(frame);
-                updateFunc(frame + 1);
-                updateFunc(frame + 2);
+                update_func(frame);
+                update_func(frame + 1);
+                update_func(frame + 2);
                 frame += 3;
             }
             delta = 0;
         } else {
-            while (delta > period) {
-                delta -= period;
-                updateFunc(frame);
+            while (delta > PERIOD) {
+                delta -= PERIOD;
+                update_func(frame);
                 frame++;
             }
-            drawFunc();
+            draw_func();
         }
 
-        extraMs = delta;
+        extra_ms = delta;
     }
 
-    isRunning && requestAnimationFrame(update);
+    if (is_running) {
+        requestAnimationFrame(_Update);
+    }
+}
+
+// PUBLIC API
+
+/**
+ * Initialise the game loop.
+ * @param {() => any} update
+ * @param {() => any} draw
+ * @param {() => any} overflow
+ */
+export function Load(update, draw, overflow) {
+    update_func  = update;
+    draw_func    = draw;
+    overflow_func = overflow;
+    performancer = new Performancer(true);
+    performancer.Attach(document.body);
 }
 
 /**
- * @param {() => any} update 
- * @param {() => any} draw 
- * @param {() => any} overflow 
- * @returns {any}
+ * Start the game loop.
  */
-export function load(update, draw, overflow) {
-    updateFunc = update;
-    drawFunc = draw;
-    overflowFunc = overflow;
-    performancer = new Performancer(true);
-    performancer.attach(document.body);
+export function Start() {
+    is_running = true;
+    draw_func();
+    update_func();
+    requestAnimationFrame(_Update);
 }
 
-export function start() {
-    isRunning = true;
-    drawFunc();
-    updateFunc();
-    requestAnimationFrame(update);
-}
-
-export function stop() {
-    isRunning = false;
+/**
+ * Stop the game loop.
+ */
+export function Stop() {
+    is_running = false;
 }
