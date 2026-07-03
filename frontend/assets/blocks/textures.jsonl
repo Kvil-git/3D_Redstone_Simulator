@@ -1,4 +1,4 @@
-{"file":"textures.jsonl","date":"2026-07-02T19:38:02.609Z","generator":"backend/lib/blocks/BlockSharedStorage.js"},
+{"file":"textures.jsonl","date":"2026-07-03T16:22:55.654Z","generator":"backend/lib/blocks/BlockSharedStorage.js"},
 {"id":1,"key":"STONE","textures":[]},
 {"id":2,"key":"COPPER_ORE","textures":["copper_ore.png"]},
 {"id":3,"key":"WATER","textures":[]},
@@ -21,4 +21,11 @@
 {"id":20,"key":"JUNGLE_LOG","textures":["jungle_log.png"]},
 {"id":21,"key":"FERN","textures":["fern.png"]},
 {"id":22,"key":"IRON_ORE","textures":["iron_ore.png"]},
-{"id":23,"key":"DANDELION","textures":["dandelion.png"]}
+{"id":23,"key":"DANDELION","textures":["dandelion.png"]},
+{"id":24,"key":"REDSTONE_WIRE","textures":["redstone-line-off.png"]},
+{"id":25,"key":"REDSTONE_TORCH","textures":["redstone-torch-on.png"]},
+{"id":26,"key":"REPEATER","textures":["repeater-off.png"]},
+{"id":27,"key":"COMPARATOR","textures":["comparator-off.png"]},
+{"id":28,"key":"REDSTONE_BLOCK","textures":["redstone_block.png"]},
+{"id":29,"key":"REDSTONE_LAMP","textures":["redstone-lamp-off.png"]},
+{"id":30,"key":"LEVER","textures":["lever.png"]}

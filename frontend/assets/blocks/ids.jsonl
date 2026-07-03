@@ -1,4 +1,4 @@
-{"file":"ids.jsonl","date":"2026-07-02T19:38:02.609Z","generator":"backend/lib/blocks/BlockSharedStorage.js"},
+{"file":"ids.jsonl","date":"2026-07-03T16:22:55.655Z","generator":"backend/lib/blocks/BlockSharedStorage.js"},
 {"id":1,"key":"STONE"},
 {"id":2,"key":"COPPER_ORE"},
 {"id":3,"key":"WATER"},
@@ -21,4 +21,11 @@
 {"id":20,"key":"JUNGLE_LOG"},
 {"id":21,"key":"FERN"},
 {"id":22,"key":"IRON_ORE"},
-{"id":23,"key":"DANDELION"}
+{"id":23,"key":"DANDELION"},
+{"id":24,"key":"REDSTONE_WIRE"},
+{"id":25,"key":"REDSTONE_TORCH"},
+{"id":26,"key":"REPEATER"},
+{"id":27,"key":"COMPARATOR"},
+{"id":28,"key":"REDSTONE_BLOCK"},
+{"id":29,"key":"REDSTONE_LAMP"},
+{"id":30,"key":"LEVER"}

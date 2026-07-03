@@ -130,6 +130,13 @@ const BlockData = {
     '21': { data: { texture: 'fern.png',                                                                            loaded: 1752231148552 }, key: 'FERN',        id: 21 },
     '22': { data: { texture: 'iron_ore.png',                                                                        loaded: 1752231148552 }, key: 'IRON_ORE',    id: 22 },
     '23': { data: { texture: 'dandelion.png',                                                                       loaded: 1752231148552 }, key: 'DANDELION',   id: 23 },
+    '24': { data: { texture: 'redstone-line-off.png', is_solid: false,                                             loaded: 1752231148552 }, key: 'REDSTONE_WIRE', id: 24 },
+    '25': { data: { texture: 'redstone-torch-on.png', is_solid: false,                                             loaded: 1752231148552 }, key: 'REDSTONE_TORCH', id: 25 },
+    '26': { data: { texture: 'repeater-off.png', is_solid: false,                                                  loaded: 1752231148552 }, key: 'REPEATER', id: 26 },
+    '27': { data: { texture: 'comparator-off.png', is_solid: false,                                                loaded: 1752231148552 }, key: 'COMPARATOR', id: 27 },
+    '28': { data: { texture: 'redstone_block.png',                                                                  loaded: 1752231148552 }, key: 'REDSTONE_BLOCK', id: 28 },
+    '29': { data: { texture: 'redstone-lamp-off.png', is_solid: true,                                              loaded: 1752231148552 }, key: 'REDSTONE_LAMP', id: 29 },
+    '30': { data: { texture: 'lever.png', is_solid: false,                                                          loaded: 1752231148552 }, key: 'LEVER', id: 30 },
 };
 
 // PUBLIC API
