@@ -12,6 +12,9 @@ import { Get_Material } from '../../modules/GraphicsHandler.js';
 import SIDE_DISPLACEMENT from '../../data/SideDisplacement.js';
 import * as TextureHandler from '../../modules/TextureHandler.js';
 import { Set_Global } from '../../utils/g.js';
+import { Get_Model_For_Block } from '../blockModels/BlockModel_Resolver.js';
+import BlockModel_Mesh_Builder from '../blockModels/BlockModel_Mesh_Builder.js';
+import { Get_Registry } from '../blockModels/BlockModel_Registry.js';
 
 // MODULE-LEVEL VARIABLES
 
@@ -189,12 +192,25 @@ export default class Chunk {
 
         Set_Global('textureRec', texture_rec);
 
+        /** @type {object[]} */
+        const non_cube_blocks = [];
+
         for (let i = this.blockList.length - 1; i >= 0; i--) {
             const block = this.blockList[i];
 
             const gx = this.cx * 16 + block.x;
             const gy = this.cy * 16 + block.y;
             const gz = this.cz * 16 + block.z;
+
+            // Check if block has a non-cube model
+            const block_def = block?.data || block;
+            if (block_def?.model) {
+                const model_info = Get_Model_For_Block(block_def, Get_Registry());
+                if (model_info && !model_info.is_full_cube) {
+                    non_cube_blocks.push({ block, model_info, gx, gy, gz });
+                    continue;
+                }
+            }
 
             const sides = typeof block?.data?.faceCount === 'number'
                 ? block.data?.faceCount
@@ -329,6 +345,7 @@ export default class Chunk {
         }
 
         this._cachedFaces = faces;
+        this._non_cube_blocks = non_cube_blocks;
         return faces;
     }
 
@@ -416,12 +433,74 @@ export default class Chunk {
         mesh.name = `${this.cx}x${this.cy}x${this.cz}`;
         mesh.position.set(this.cx * 16, this.cy * 16, this.cz * 16);
 
+        // Build custom meshes for non-cube blocks and add as children
+        this._Build_Non_Cube_Children(mesh);
+
         this.instanced = instanced;
         this.mesh      = mesh;
         if (!LOADED_CHUNKS.includes(this)) {
             LOADED_CHUNKS.push(this);
         }
         return mesh;
+    }
+
+    /**
+     * Build custom BufferGeometry meshes for non-cube blocks and add them
+     * as children of the given parent object.
+     * @param {THREE.Object3D} parent
+     */
+    _Build_Non_Cube_Children(parent) {
+        const non_cube = this._non_cube_blocks || [];
+        if (non_cube.length === 0) {
+            return;
+        }
+
+        const material = new THREE.MeshLambertMaterial({
+            map: TextureHandler.Get_Main_Texture(),
+        });
+
+        // Lookup function for texture filename → atlas tile position
+        const tile_lookup = (tex_name) => {
+            const pos = TextureHandler.Get_Texture_Position_From_Name(tex_name);
+            return pos || null;
+        };
+
+        for (const entry of non_cube) {
+            const { block, model_info, gx, gy, gz } = entry;
+            const elements = model_info.elements;
+            const face_textures = model_info.face_textures;
+
+            if (elements.length === 0) {
+                continue;
+            }
+
+            // Build vertex data with atlas UV conversion
+            const vertex_data = BlockModel_Mesh_Builder.Build_Model_Vertex_Data(
+                elements, face_textures, tile_lookup,
+            );
+
+            if (vertex_data.indices.length === 0) {
+                continue;
+            }
+
+            const geometry = new THREE.BufferGeometry();
+            geometry.setAttribute('position',
+                new THREE.BufferAttribute(vertex_data.positions, 3),
+            );
+            geometry.setAttribute('normal',
+                new THREE.BufferAttribute(vertex_data.normals, 3),
+            );
+            geometry.setAttribute('uv',
+                new THREE.BufferAttribute(vertex_data.uvs, 2),
+            );
+            geometry.setIndex(
+                new THREE.BufferAttribute(vertex_data.indices, 1),
+            );
+
+            const child_mesh = new THREE.Mesh(geometry, material);
+            child_mesh.position.set(gx, gy, gz);
+            parent.add(child_mesh);
+        }
     }
 
     /**

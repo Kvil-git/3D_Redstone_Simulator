@@ -6,10 +6,21 @@
 
 import { Set_Global } from '../utils/g.js';
 import { noise4d } from '../libs/SimplexNoise.js';
+import { Get_Registry } from '../classes/blockModels/BlockModel_Registry.js';
+import { Get_Model_For_Block } from '../classes/blockModels/BlockModel_Resolver.js';
 
 // CONSTANTS
 
 export const FALLBACK_TEXTURE = 'unknown.png';
+
+// SIDE NUMBER → FACE NAME mapping (MC convention):
+//   0 = Front (+z) → south
+//   1 = Back  (-z) → north
+//   2 = Right (+x) → east
+//   3 = Left  (-x) → west
+//   4 = Top   (+y) → up
+//   5 = Bottom(-y) → down
+const SIDE_TO_FACE = ['south', 'north', 'east', 'west', 'up', 'down'];
 
 // MODULE-LEVEL VARIABLES
 
@@ -47,6 +58,19 @@ function Get_Side_Name(side) {
 export function Get_Texture_From_Block(
     block_data, side_number, x = 0, y = 0, z = 0,
 ) {
+    // Model-based texture resolution (when model is cached).
+    const block_def = block_data?.data || block_data;
+    if (block_def?.model) {
+        const model_info = Get_Model_For_Block(block_def, Get_Registry());
+        if (model_info) {
+            const face = SIDE_TO_FACE[side_number];
+            const tex  = model_info.face_textures[face];
+            if (tex && tex !== FALLBACK_TEXTURE) {
+                return tex;
+            }
+        }
+    }
+
     // Direct string texture (fast path)
     if (
         block_data?.texture
